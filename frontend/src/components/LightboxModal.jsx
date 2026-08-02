@@ -25,8 +25,7 @@ export const LightboxModal = () => {
     toggleLike, 
     toggleFavorite, 
     addComment, 
-    showToast,
-    user
+    showToast 
   } = useGallery();
 
   const [zoom, setZoom] = useState(1);
@@ -38,11 +37,14 @@ export const LightboxModal = () => {
   const [activeTab, setActiveTab] = useState('comments'); // 'comments' | 'exif'
   const [commentInput, setCommentInput] = useState('');
 
-  const imageRef = useRef(null);
+  const containerRef = useRef(null);
 
   if (!activeLightboxImage) return null;
 
-  const currentIndex = images.findIndex(img => img.id === activeLightboxImage.id);
+  // Safe navigation index
+  const safeImages = images && images.length > 0 ? images : [activeLightboxImage];
+  const foundIndex = safeImages.findIndex(img => img.id === activeLightboxImage.id);
+  const currentIndex = foundIndex >= 0 ? foundIndex : 0;
 
   // Reset zoom & position when changing images
   const resetTransform = () => {
@@ -63,7 +65,7 @@ export const LightboxModal = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, images]);
+  }, [currentIndex, safeImages]);
 
   // Slideshow Timer Effect
   useEffect(() => {
@@ -76,21 +78,29 @@ export const LightboxModal = () => {
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, [isPlayingSlideshow, currentIndex, images]);
+  }, [isPlayingSlideshow, currentIndex, safeImages]);
 
-  // Mouse Wheel Zoom
-  const handleWheel = (e) => {
-    e.preventDefault();
-    if (e.deltaY < 0) {
-      setZoom(z => Math.min(z + 0.2, 3.5));
-    } else {
-      setZoom(z => {
-        const nextZoom = Math.max(z - 0.2, 1);
-        if (nextZoom === 1) setPosition({ x: 0, y: 0 });
-        return nextZoom;
-      });
-    }
-  };
+  // Non-passive wheel listener for smooth zooming
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        setZoom(z => Math.min(z + 0.25, 3.5));
+      } else {
+        setZoom(z => {
+          const nextZoom = Math.max(z - 0.25, 1);
+          if (nextZoom === 1) setPosition({ x: 0, y: 0 });
+          return nextZoom;
+        });
+      }
+    };
+
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, [activeLightboxImage]);
 
   // Drag & Pan handlers
   const handleMouseDown = (e) => {
@@ -114,23 +124,23 @@ export const LightboxModal = () => {
   };
 
   const navigatePrev = () => {
-    if (images.length === 0) return;
-    const prevIndex = (currentIndex - 1 + images.length) % images.length;
-    setActiveLightboxImage(images[prevIndex]);
+    if (safeImages.length === 0) return;
+    const prevIndex = (currentIndex - 1 + safeImages.length) % safeImages.length;
+    setActiveLightboxImage(safeImages[prevIndex]);
     resetTransform();
   };
 
   const navigateNext = () => {
-    if (images.length === 0) return;
-    const nextIndex = (currentIndex + 1) % images.length;
-    setActiveLightboxImage(images[nextIndex]);
+    if (safeImages.length === 0) return;
+    const nextIndex = (currentIndex + 1) % safeImages.length;
+    setActiveLightboxImage(safeImages[nextIndex]);
     resetTransform();
   };
 
   const handleDownload = () => {
     const link = document.createElement('a');
     link.href = activeLightboxImage.url;
-    link.download = `${activeLightboxImage.title.replace(/\s+/g, '_')}.jpg`;
+    link.download = `${(activeLightboxImage.title || 'image').replace(/\s+/g, '_')}.jpg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -138,8 +148,12 @@ export const LightboxModal = () => {
   };
 
   const handleShare = () => {
-    navigator.clipboard.writeText(activeLightboxImage.url);
-    showToast('Image link copied to clipboard! 📋', 'success');
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(activeLightboxImage.url);
+      showToast('Image link copied to clipboard! 📋', 'success');
+    } else {
+      showToast('Sharing URL: ' + activeLightboxImage.url, 'info');
+    }
   };
 
   const handlePostComment = (e) => {
@@ -149,6 +163,10 @@ export const LightboxModal = () => {
     setCommentInput('');
   };
 
+  const commentsList = activeLightboxImage.comments || [];
+  const tagsList = activeLightboxImage.tags || [];
+  const exif = activeLightboxImage.exifData || {};
+
   return (
     <div className="modal-backdrop" onClick={() => setActiveLightboxImage(null)}>
       <div 
@@ -157,8 +175,8 @@ export const LightboxModal = () => {
       >
         {/* Left: Main Image Display Area */}
         <div 
+          ref={containerRef}
           className="lightbox-main"
-          onWheel={handleWheel}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -166,6 +184,7 @@ export const LightboxModal = () => {
           style={{ cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
         >
           <button 
+            type="button"
             className="lightbox-nav-prev" 
             onClick={navigatePrev}
             title="Previous Image (Left Arrow)"
@@ -174,9 +193,8 @@ export const LightboxModal = () => {
           </button>
 
           <img 
-            ref={imageRef}
             src={activeLightboxImage.url} 
-            alt={activeLightboxImage.title}
+            alt={activeLightboxImage.title || 'Gallery Image'}
             className="lightbox-image"
             style={{ 
               transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
@@ -186,6 +204,7 @@ export const LightboxModal = () => {
           />
 
           <button 
+            type="button"
             className="lightbox-nav-next" 
             onClick={navigateNext}
             title="Next Image (Right Arrow)"
@@ -196,6 +215,7 @@ export const LightboxModal = () => {
           {/* Floating Lightbox Controls Bar */}
           <div className="lightbox-controls">
             <button 
+              type="button"
               className="icon-btn" 
               onClick={() => setZoom(z => Math.min(z + 0.25, 3.5))}
               title="Zoom In"
@@ -203,6 +223,7 @@ export const LightboxModal = () => {
               <ZoomIn size={18} />
             </button>
             <button 
+              type="button"
               className="icon-btn" 
               onClick={() => setZoom(z => {
                 const n = Math.max(z - 0.25, 1);
@@ -214,6 +235,7 @@ export const LightboxModal = () => {
               <ZoomOut size={18} />
             </button>
             <button 
+              type="button"
               className="icon-btn" 
               onClick={resetTransform}
               title="Reset Zoom & Pan"
@@ -224,6 +246,7 @@ export const LightboxModal = () => {
             <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.2)' }} />
 
             <button 
+              type="button"
               className="icon-btn" 
               onClick={() => setIsPlayingSlideshow(!isPlayingSlideshow)}
               title={isPlayingSlideshow ? 'Pause Slideshow' : 'Start Slideshow'}
@@ -232,11 +255,11 @@ export const LightboxModal = () => {
               {isPlayingSlideshow ? <Pause size={18} /> : <Play size={18} />}
             </button>
 
-            <button className="icon-btn" onClick={handleDownload} title="Download Image">
+            <button type="button" className="icon-btn" onClick={handleDownload} title="Download Image">
               <Download size={18} />
             </button>
 
-            <button className="icon-btn" onClick={handleShare} title="Share Link">
+            <button type="button" className="icon-btn" onClick={handleShare} title="Share Link">
               <Share2 size={18} />
             </button>
           </div>
@@ -248,14 +271,14 @@ export const LightboxModal = () => {
           <div style={{ padding: '1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <span className="category-badge" style={{ marginBottom: '0.4rem', display: 'inline-block' }}>
-                {activeLightboxImage.category}
+                {activeLightboxImage.category || 'General'}
               </span>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{activeLightboxImage.title}</h2>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{activeLightboxImage.title || 'Untitled'}</h2>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 Uploaded by {activeLightboxImage.uploader || 'User'}
               </p>
             </div>
-            <button className="close-btn" onClick={() => setActiveLightboxImage(null)}>
+            <button type="button" className="close-btn" onClick={() => setActiveLightboxImage(null)}>
               <X size={20} />
             </button>
           </div>
@@ -263,6 +286,7 @@ export const LightboxModal = () => {
           {/* Action Row */}
           <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <button 
+              type="button"
               className={`gradient-btn ${activeLightboxImage.isFavorite ? 'active' : ''}`}
               style={{ flex: 1, padding: '0.5rem', borderRadius: '99px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontSize: '0.88rem' }}
               onClick={() => toggleFavorite(activeLightboxImage.id)}
@@ -272,19 +296,20 @@ export const LightboxModal = () => {
             </button>
 
             <button 
+              type="button"
               className="icon-btn"
               style={{ borderRadius: '99px', padding: '0 0.8rem', width: 'auto', display: 'flex', gap: '0.4rem' }}
               onClick={() => toggleLike(activeLightboxImage.id)}
             >
               <Heart size={16} color="#ef4444" fill="#ef4444" />
-              <span>{activeLightboxImage.likes}</span>
+              <span>{activeLightboxImage.likes || 0}</span>
             </button>
           </div>
 
           {/* Tags cloud */}
-          {activeLightboxImage.tags && activeLightboxImage.tags.length > 0 && (
+          {tagsList.length > 0 && (
             <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              {activeLightboxImage.tags.map(tag => (
+              {tagsList.map(tag => (
                 <span 
                   key={tag} 
                   style={{ 
@@ -305,6 +330,7 @@ export const LightboxModal = () => {
           {/* Tabs: Comments / EXIF Metadata */}
           <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)' }}>
             <button
+              type="button"
               onClick={() => setActiveTab('comments')}
               style={{
                 flex: 1,
@@ -321,9 +347,10 @@ export const LightboxModal = () => {
                 gap: '0.4rem'
               }}
             >
-              <MessageSquare size={16} /> Comments ({activeLightboxImage.comments ? activeLightboxImage.comments.length : 0})
+              <MessageSquare size={16} /> Comments ({commentsList.length})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('exif')}
               style={{
                 flex: 1,
@@ -349,17 +376,17 @@ export const LightboxModal = () => {
             {activeTab === 'comments' ? (
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
-                  {(!activeLightboxImage.comments || activeLightboxImage.comments.length === 0) ? (
+                  {commentsList.length === 0 ? (
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', textAlign: 'center', margin: '2rem 0' }}>
                       No comments yet. Be the first to comment!
                     </p>
                   ) : (
-                    activeLightboxImage.comments.map(c => (
+                    commentsList.map(c => (
                       <div key={c.id} style={{ background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.2rem' }}>
-                          <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{c.author}</span>
+                          <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{c.author || 'User'}</span>
                           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            {new Date(c.createdAt).toLocaleDateString()}
+                            {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'Just now'}
                           </span>
                         </div>
                         <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{c.text}</p>
@@ -394,19 +421,19 @@ export const LightboxModal = () => {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Camera</span>
-                  <span style={{ fontWeight: 600 }}>{activeLightboxImage.exifData?.camera || 'Digital Camera'}</span>
+                  <span style={{ fontWeight: 600 }}>{exif.camera || 'Digital Camera'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Focal Length</span>
-                  <span style={{ fontWeight: 600 }}>{activeLightboxImage.exifData?.focalLength || '35mm'}</span>
+                  <span style={{ fontWeight: 600 }}>{exif.focalLength || '35mm'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Aperture</span>
-                  <span style={{ fontWeight: 600 }}>{activeLightboxImage.exifData?.aperture || 'f/2.8'}</span>
+                  <span style={{ fontWeight: 600 }}>{exif.aperture || 'f/2.8'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Uploaded Date</span>
-                  <span style={{ fontWeight: 600 }}>{new Date(activeLightboxImage.createdAt).toLocaleDateString()}</span>
+                  <span style={{ fontWeight: 600 }}>{activeLightboxImage.createdAt ? new Date(activeLightboxImage.createdAt).toLocaleDateString() : 'Recent'}</span>
                 </div>
               </div>
             )}
