@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useGallery } from '../context/GalleryContext';
-import { Heart, MessageSquare, Trash2, Eye } from 'lucide-react';
+import { Heart, MessageSquare, Trash2, MapPin, Eye } from 'lucide-react';
 
 export const ImageCard = ({ image }) => {
   const { 
@@ -8,8 +8,7 @@ export const ImageCard = ({ image }) => {
     toggleFavorite, 
     removeImage, 
     setActiveLightboxImage, 
-    viewMode,
-    user
+    viewMode 
   } = useGallery();
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
@@ -39,6 +38,10 @@ export const ImageCard = ({ image }) => {
     setShowConfirmDelete(false);
   };
 
+  const locationName = image.location || (image.exifData && image.exifData.location) || null;
+  const viewsCount = image.views || Math.floor((image.likes || 10) * 14.5 + 85);
+  const colorPalette = image.colorPalette || ['#6366f1', '#ec4899', '#10b981', '#f59e0b'];
+
   return (
     <div 
       className="image-card"
@@ -50,11 +53,14 @@ export const ImageCard = ({ image }) => {
           alt={image.title} 
           loading="lazy" 
         />
+
+        {/* Hover Overlay */}
         <div className="card-overlay">
           <div className="overlay-top">
             <span className="category-badge">{image.category}</span>
             <div style={{ display: 'flex', gap: '0.4rem' }}>
               <button 
+                type="button"
                 className={`fav-btn ${image.isFavorite ? 'active' : ''}`}
                 onClick={handleFavorite}
                 title={image.isFavorite ? 'Remove Favorite' : 'Mark Favorite'}
@@ -62,6 +68,7 @@ export const ImageCard = ({ image }) => {
                 <Heart size={16} fill={image.isFavorite ? '#fff' : 'none'} />
               </button>
               <button 
+                type="button"
                 className="fav-btn"
                 onClick={handleDelete}
                 title="Delete Image"
@@ -73,17 +80,39 @@ export const ImageCard = ({ image }) => {
           </div>
 
           <div className="overlay-bottom">
+            {locationName && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', color: '#818cf8', fontWeight: 600 }}>
+                <MapPin size={13} />
+                <span>{locationName}</span>
+              </div>
+            )}
+
             <h3 className="card-title">{image.title}</h3>
+
+            {/* Color Palette Swatches */}
+            <div style={{ display: 'flex', gap: '4px', margin: '2px 0' }}>
+              {colorPalette.slice(0, 4).map((c, i) => (
+                <div 
+                  key={i} 
+                  style={{ width: '10px', height: '10px', borderRadius: '50%', background: c, border: '1px solid rgba(255,255,255,0.4)' }} 
+                />
+              ))}
+            </div>
+
             <div className="card-meta">
               <span>By {image.uploader || 'Anonymous'}</span>
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.78rem', color: 'rgba(255,255,255,0.7)' }}>
+                  <Eye size={13} />
+                  {viewsCount}
+                </span>
                 <span className="like-count" onClick={handleLike}>
-                  <Heart size={14} fill="#ef4444" color="#ef4444" />
+                  <Heart size={13} fill="#ef4444" color="#ef4444" />
                   {image.likes}
                 </span>
                 {image.comments && image.comments.length > 0 && (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.8rem' }}>
-                    <MessageSquare size={14} />
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.78rem' }}>
+                    <MessageSquare size={13} />
                     {image.comments.length}
                   </span>
                 )}
@@ -104,7 +133,7 @@ export const ImageCard = ({ image }) => {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            justify: 'center',
+            justifyContent: 'center',
             padding: '1rem',
             textAlign: 'center'
           }}
@@ -115,6 +144,7 @@ export const ImageCard = ({ image }) => {
           </p>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button 
+              type="button"
               onClick={confirmDelete}
               style={{
                 padding: '0.4rem 0.8rem',
@@ -130,6 +160,7 @@ export const ImageCard = ({ image }) => {
               Delete
             </button>
             <button 
+              type="button"
               onClick={cancelDelete}
               style={{
                 padding: '0.4rem 0.8rem',

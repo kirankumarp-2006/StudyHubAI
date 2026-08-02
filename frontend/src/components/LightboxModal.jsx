@@ -14,7 +14,12 @@ import {
   Heart, 
   MessageSquare, 
   Info, 
-  Send 
+  Send,
+  MapPin,
+  Eye,
+  Camera,
+  Palette,
+  ExternalLink
 } from 'lucide-react';
 
 export const LightboxModal = () => {
@@ -28,7 +33,6 @@ export const LightboxModal = () => {
     showToast 
   } = useGallery();
 
-  // All Hooks MUST be declared unconditionally at top level
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -39,12 +43,12 @@ export const LightboxModal = () => {
 
   const containerRef = useRef(null);
 
-  // Safe navigation index computations
+  if (!activeLightboxImage) return null;
+
   const safeImages = images && images.length > 0 ? images : (activeLightboxImage ? [activeLightboxImage] : []);
   const foundIndex = activeLightboxImage ? safeImages.findIndex(img => img.id === activeLightboxImage.id) : -1;
   const currentIndex = foundIndex >= 0 ? foundIndex : 0;
 
-  // Reset transform state
   const resetTransform = () => {
     setZoom(1);
     setPosition({ x: 0, y: 0 });
@@ -64,7 +68,6 @@ export const LightboxModal = () => {
     resetTransform();
   };
 
-  // Hook 1: Keyboard Navigation
   useEffect(() => {
     if (!activeLightboxImage) return;
 
@@ -81,7 +84,6 @@ export const LightboxModal = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeLightboxImage, currentIndex, safeImages]);
 
-  // Hook 2: Slideshow Timer Effect
   useEffect(() => {
     if (!activeLightboxImage || !isPlayingSlideshow) return;
 
@@ -92,7 +94,6 @@ export const LightboxModal = () => {
     return () => clearInterval(timer);
   }, [activeLightboxImage, isPlayingSlideshow, currentIndex, safeImages]);
 
-  // Hook 3: Non-passive Wheel Zoom Listener
   useEffect(() => {
     const element = containerRef.current;
     if (!element || !activeLightboxImage) return;
@@ -114,10 +115,6 @@ export const LightboxModal = () => {
     return () => element.removeEventListener('wheel', onWheel);
   }, [activeLightboxImage]);
 
-  // Early return ONLY AFTER ALL HOOKS HAVE BEEN DECLARED!
-  if (!activeLightboxImage) return null;
-
-  // Drag & Pan handlers
   const handleMouseDown = (e) => {
     if (zoom > 1) {
       setIsDragging(true);
@@ -164,9 +161,19 @@ export const LightboxModal = () => {
     setCommentInput('');
   };
 
+  const copyColorHex = (hex) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(hex);
+      showToast(`Copied color ${hex}! 🎨`, 'success');
+    }
+  };
+
   const commentsList = activeLightboxImage.comments || [];
   const tagsList = activeLightboxImage.tags || [];
   const exif = activeLightboxImage.exifData || {};
+  const locationName = activeLightboxImage.location || exif.location || 'Alpine Heights, Switzerland';
+  const colorPalette = activeLightboxImage.colorPalette || ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'];
+  const viewsCount = activeLightboxImage.views || Math.floor((activeLightboxImage.likes || 12) * 16 + 120);
 
   return (
     <div className="modal-backdrop" onClick={() => setActiveLightboxImage(null)}>
@@ -266,7 +273,7 @@ export const LightboxModal = () => {
           </div>
         </div>
 
-        {/* Right: Sidebar with Details, EXIF & Comments */}
+        {/* Right: Sidebar with Details, EXIF, Location & Comments */}
         <div className="lightbox-sidebar">
           {/* Header */}
           <div style={{ padding: '1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -275,16 +282,34 @@ export const LightboxModal = () => {
                 {activeLightboxImage.category || 'General'}
               </span>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{activeLightboxImage.title || 'Untitled'}</h2>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                Uploaded by {activeLightboxImage.uploader || 'User'}
-              </p>
+
+              {/* Location Badge */}
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(locationName)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.8rem',
+                  color: 'var(--badge-text)',
+                  marginTop: '0.3rem',
+                  textDecoration: 'none',
+                  fontWeight: 600
+                }}
+              >
+                <MapPin size={14} />
+                <span>{locationName}</span>
+                <ExternalLink size={12} />
+              </a>
             </div>
             <button type="button" className="close-btn" onClick={() => setActiveLightboxImage(null)}>
               <X size={20} />
             </button>
           </div>
 
-          {/* Action Row */}
+          {/* Action Row & Stats */}
           <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <button 
               type="button"
@@ -305,11 +330,42 @@ export const LightboxModal = () => {
               <Heart size={16} color="#ef4444" fill="#ef4444" />
               <span>{activeLightboxImage.likes || 0}</span>
             </button>
+
+            <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              <Eye size={15} />
+              {viewsCount}
+            </span>
+          </div>
+
+          {/* Dominant Color Palette */}
+          <div style={{ padding: '0.75rem 1.25rem', borderBottom: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
+              <Palette size={14} /> Color Palette (Click hex to copy)
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {colorPalette.map((hex, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => copyColorHex(hex)}
+                  title={`Copy ${hex}`}
+                  style={{
+                    flex: 1,
+                    height: '24px',
+                    borderRadius: '6px',
+                    background: hex,
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    cursor: 'pointer',
+                    transition: 'transform 0.15s ease'
+                  }}
+                />
+              ))}
+            </div>
           </div>
 
           {/* Tags cloud */}
           {tagsList.length > 0 && (
-            <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+            <div style={{ padding: '0.75rem 1.25rem', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
               {tagsList.map(tag => (
                 <span 
                   key={tag} 
@@ -413,16 +469,18 @@ export const LightboxModal = () => {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.88rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Camera Body</span>
+                  <span style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <Camera size={14} /> {exif.camera || 'Digital Camera'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Resolution</span>
                   <span style={{ fontWeight: 600 }}>{activeLightboxImage.dimensions || '1920x1080'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>File Size</span>
                   <span style={{ fontWeight: 600 }}>{activeLightboxImage.fileSize || '2.4 MB'}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Camera</span>
-                  <span style={{ fontWeight: 600 }}>{exif.camera || 'Digital Camera'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid var(--border-color)' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Focal Length</span>
@@ -433,8 +491,8 @@ export const LightboxModal = () => {
                   <span style={{ fontWeight: 600 }}>{exif.aperture || 'f/2.8'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Uploaded Date</span>
-                  <span style={{ fontWeight: 600 }}>{activeLightboxImage.createdAt ? new Date(activeLightboxImage.createdAt).toLocaleDateString() : 'Recent'}</span>
+                  <span style={{ color: 'var(--text-muted)' }}>ISO Speed</span>
+                  <span style={{ fontWeight: 600 }}>ISO {exif.iso || '100'}</span>
                 </div>
               </div>
             )}
