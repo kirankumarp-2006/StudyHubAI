@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }) => {
   });
 
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('rms_auth') === 'true' || true;
+    return localStorage.getItem('rms_auth') === 'true';
   });
 
   useEffect(() => {
