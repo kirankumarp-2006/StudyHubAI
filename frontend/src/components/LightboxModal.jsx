@@ -28,32 +28,46 @@ export const LightboxModal = () => {
     showToast 
   } = useGallery();
 
+  // All Hooks MUST be declared unconditionally at top level
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-
   const [isPlayingSlideshow, setIsPlayingSlideshow] = useState(false);
   const [activeTab, setActiveTab] = useState('comments'); // 'comments' | 'exif'
   const [commentInput, setCommentInput] = useState('');
 
   const containerRef = useRef(null);
 
-  if (!activeLightboxImage) return null;
-
-  // Safe navigation index
-  const safeImages = images && images.length > 0 ? images : [activeLightboxImage];
-  const foundIndex = safeImages.findIndex(img => img.id === activeLightboxImage.id);
+  // Safe navigation index computations
+  const safeImages = images && images.length > 0 ? images : (activeLightboxImage ? [activeLightboxImage] : []);
+  const foundIndex = activeLightboxImage ? safeImages.findIndex(img => img.id === activeLightboxImage.id) : -1;
   const currentIndex = foundIndex >= 0 ? foundIndex : 0;
 
-  // Reset zoom & position when changing images
+  // Reset transform state
   const resetTransform = () => {
     setZoom(1);
     setPosition({ x: 0, y: 0 });
   };
 
-  // Keyboard navigation
+  const navigatePrev = () => {
+    if (safeImages.length === 0) return;
+    const prevIndex = (currentIndex - 1 + safeImages.length) % safeImages.length;
+    setActiveLightboxImage(safeImages[prevIndex]);
+    resetTransform();
+  };
+
+  const navigateNext = () => {
+    if (safeImages.length === 0) return;
+    const nextIndex = (currentIndex + 1) % safeImages.length;
+    setActiveLightboxImage(safeImages[nextIndex]);
+    resetTransform();
+  };
+
+  // Hook 1: Keyboard Navigation
   useEffect(() => {
+    if (!activeLightboxImage) return;
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setActiveLightboxImage(null);
@@ -65,25 +79,23 @@ export const LightboxModal = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, safeImages]);
+  }, [activeLightboxImage, currentIndex, safeImages]);
 
-  // Slideshow Timer Effect
+  // Hook 2: Slideshow Timer Effect
   useEffect(() => {
-    let timer = null;
-    if (isPlayingSlideshow) {
-      timer = setInterval(() => {
-        navigateNext();
-      }, 3500);
-    }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [isPlayingSlideshow, currentIndex, safeImages]);
+    if (!activeLightboxImage || !isPlayingSlideshow) return;
 
-  // Non-passive wheel listener for smooth zooming
+    const timer = setInterval(() => {
+      navigateNext();
+    }, 3500);
+
+    return () => clearInterval(timer);
+  }, [activeLightboxImage, isPlayingSlideshow, currentIndex, safeImages]);
+
+  // Hook 3: Non-passive Wheel Zoom Listener
   useEffect(() => {
     const element = containerRef.current;
-    if (!element) return;
+    if (!element || !activeLightboxImage) return;
 
     const onWheel = (e) => {
       e.preventDefault();
@@ -101,6 +113,9 @@ export const LightboxModal = () => {
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
   }, [activeLightboxImage]);
+
+  // Early return ONLY AFTER ALL HOOKS HAVE BEEN DECLARED!
+  if (!activeLightboxImage) return null;
 
   // Drag & Pan handlers
   const handleMouseDown = (e) => {
@@ -121,20 +136,6 @@ export const LightboxModal = () => {
 
   const handleMouseUp = () => {
     setIsDragging(false);
-  };
-
-  const navigatePrev = () => {
-    if (safeImages.length === 0) return;
-    const prevIndex = (currentIndex - 1 + safeImages.length) % safeImages.length;
-    setActiveLightboxImage(safeImages[prevIndex]);
-    resetTransform();
-  };
-
-  const navigateNext = () => {
-    if (safeImages.length === 0) return;
-    const nextIndex = (currentIndex + 1) % safeImages.length;
-    setActiveLightboxImage(safeImages[nextIndex]);
-    resetTransform();
   };
 
   const handleDownload = () => {
