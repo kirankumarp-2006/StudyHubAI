@@ -148,7 +148,7 @@ export const GalleryProvider = ({ children }) => {
   const [category, setCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState('newest');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'masonry'
+  const [viewMode, setViewMode] = useState('masonry'); // 'masonry' (Pinterest) | 'grid'
   const [theme, setTheme] = useState('dark');
   const [activeModal, setActiveModal] = useState(null); // 'upload' | 'auth' | null
   const [activeLightboxImage, setActiveLightboxImage] = useState(null);
