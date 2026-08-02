@@ -6,6 +6,9 @@ import dotenv from 'dotenv';
 
 import imageRoutes from './routes/imageRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
+import projectRoutes from './routes/projectRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
 
 dotenv.config();
 
@@ -24,12 +27,21 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
+app.use('/api/ai', aiRoutes);
+app.use('/api/projects', projectRoutes);
+app.use('/api/documents', documentRoutes);
 app.use('/api/images', imageRoutes);
 app.use('/api/auth', authRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString(), db: 'Supabase / JSON Store' });
+  res.json({
+    status: 'ok',
+    service: 'Research Management System (RMS) API',
+    geminiAi: process.env.GEMINI_API_KEY ? 'Active' : 'Fallback Engine Ready',
+    database: 'Supabase / PostgreSQL Store',
+    time: new Date().toISOString()
+  });
 });
 
 // Global Error Handler
@@ -42,5 +54,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Image Gallery Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Research Management System API running on http://localhost:${PORT}`);
 });

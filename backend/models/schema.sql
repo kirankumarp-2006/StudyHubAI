@@ -1,50 +1,64 @@
 -- =========================================================
--- Image Gallery PostgreSQL / Supabase Schema Definition
+-- Research Management System (RMS) PostgreSQL / Supabase Schema
 -- =========================================================
 
--- Enable UUID extension if needed
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- 1. Images Table
-CREATE TABLE IF NOT EXISTS public.images (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    title VARCHAR(255) NOT NULL,
-    category VARCHAR(100) NOT NULL DEFAULT 'Uncategorized',
-    tags TEXT[] DEFAULT '{}',
-    url TEXT NOT NULL,
-    thumbnail_url TEXT,
-    dimensions VARCHAR(50),
-    file_size VARCHAR(50),
-    likes INTEGER DEFAULT 0,
-    is_favorite BOOLEAN DEFAULT FALSE,
-    uploader VARCHAR(100) DEFAULT 'Anonymous',
-    exif_data JSONB DEFAULT '{}'::jsonb,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 2. Comments Table
-CREATE TABLE IF NOT EXISTS public.comments (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    image_id UUID REFERENCES public.images(id) ON DELETE CASCADE,
-    author VARCHAR(100) NOT NULL DEFAULT 'User',
-    avatar VARCHAR(255),
-    text TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. Users Table (for Auth)
+-- 1. Users Table
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(100) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
+    title VARCHAR(100) DEFAULT 'Lead Researcher',
+    institution VARCHAR(255) DEFAULT 'Institute for Advanced Science',
+    bio TEXT,
+    research_interests TEXT[] DEFAULT '{}',
     avatar VARCHAR(255),
-    role VARCHAR(50) DEFAULT 'user',
+    role VARCHAR(50) DEFAULT 'researcher',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Indexing for fast search & filter
-CREATE INDEX IF NOT EXISTS idx_images_category ON public.images(category);
-CREATE INDEX IF NOT EXISTS idx_images_created_at ON public.images(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_images_likes ON public.images(likes DESC);
+-- 2. Projects Table
+CREATE TABLE IF NOT EXISTS public.projects (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    title VARCHAR(255) NOT NULL,
+    domain VARCHAR(100) NOT NULL DEFAULT 'Computer Science',
+    abstract TEXT,
+    status VARCHAR(50) DEFAULT 'In Progress', -- Draft, In Progress, Peer Review, Published
+    progress INTEGER DEFAULT 0, -- 0 to 100%
+    collaborators TEXT[] DEFAULT '{}',
+    owner_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Documents Table
+CREATE TABLE IF NOT EXISTS public.documents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    project_id UUID REFERENCES public.projects(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    file_url TEXT NOT NULL,
+    file_type VARCHAR(50) DEFAULT 'pdf', -- pdf, image, docx, dataset
+    file_size VARCHAR(50),
+    summary TEXT,
+    extracted_text TEXT,
+    uploader VARCHAR(100) DEFAULT 'Researcher',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. AI Chats Table
+CREATE TABLE IF NOT EXISTS public.ai_chats (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+    prompt TEXT NOT NULL,
+    response TEXT NOT NULL,
+    category VARCHAR(50) DEFAULT 'Q&A', -- Q&A, Summarization, Insights, Literature Review
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Indexing for high-performance querying
+CREATE INDEX IF NOT EXISTS idx_projects_status ON public.projects(status);
+CREATE INDEX IF NOT EXISTS idx_projects_domain ON public.projects(domain);
+CREATE INDEX IF NOT EXISTS idx_documents_project_id ON public.documents(project_id);
+CREATE INDEX IF NOT EXISTS idx_ai_chats_user_id ON public.ai_chats(user_id);

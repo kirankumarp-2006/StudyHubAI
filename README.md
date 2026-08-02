@@ -1,64 +1,95 @@
-# LuminaGallery - Full-Stack Image Gallery
+# ResearcLab - Research Management System with Gemini AI Integration
 
-A modern, high-performance, full-stack **Image Gallery** application built with React, Node.js, Express, and **Supabase / PostgreSQL**.
+A full-stack, production-ready **Research Management System (RMS)** featuring secure authentication, a multi-tab scientific dashboard, research project tracking, document and visual media management, and an integrated **Google Gemini AI Assistant** for Q&A, document summarization, and insight generation.
 
-![LuminaGallery Banner](https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80)
+![ResearcLab Banner](https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80)
 
 ---
 
-## 🌟 Key Features
+## 🌟 Core Features & Modules
 
-- 🖼️ **Responsive Image Grid & Masonry View**: Toggle between responsive CSS Grid auto-fit and Pinterest-style Masonry layout.
-- 📂 **Categories & Filtering**: Organize photos into Nature, Animals, Technology, Travel, Food, Architecture, Art, and Favorites.
-- 🔍 **Real-Time Live Search**: Search across image titles, categories, and tags instantly.
-- 📤 **Drag & Drop Upload**: Upload JPG, PNG, JPEG, WebP images with size validation (up to 10 MB).
-- 🎨 **Built-in Image Editor**: Rotate (90°/180°/270°), flip horizontally/vertically, and apply visual filter presets (Grayscale, Sepia, Vintage, High Contrast, Warm Sun, Cool Tone) directly in the browser using HTML5 Canvas.
-- 🤖 **AI Auto-Tagging Simulation**: Automatically suggest relevant tags based on image color palette and title.
-- 🔍 **Interactive Lightbox Viewer**:
-  - Fullscreen view with smooth zoom (in/out/reset) & panning.
-  - Keyboard & Arrow navigation (`Left`, `Right`, `Esc`).
-  - Automated Slideshow Mode with play/pause timer.
-  - EXIF Metadata Inspector (Dimensions, File Size, Camera, Focal Length, Aperture, Date).
-  - Comments section with real-time add comment capability.
-  - Direct Image Download & Shareable link generator.
-- ❤️ **Favorites & Likes System**: One-click hearting and favorite collection filtering.
-- 🗑️ **Deletion Confirmation**: Delete images safely with confirmation dialog.
-- 🌙 **Dark & Light Mode**: Glassmorphism aesthetic tailored for high visual appeal.
-- 🗄️ **Supabase / PostgreSQL Integration**: Database schema included (`backend/models/schema.sql`) with fallback persistent JSON store.
+### 1. 🔐 Secure Authentication & Protected Routing
+- **Login & Register**: Authentication forms with user session management in `AuthContext`.
+- **Protected Routing**: Directs unauthenticated users to the Login view, while authenticated researchers land on the Dashboard.
+
+### 2. 📊 Dashboard Overview
+- **Analytics Metrics**: Real-time stats for Active Research Projects, Indexed Manuscripts, Gemini AI Insights Generated, and Research Hours.
+- **Progress Tracking**: Visual progress bars showing project completion status.
+- **Activity Log & Quick Actions**: Timelines of recent events and 1-click launchers for AI synthesis.
+
+### 3. 🔬 Research Projects Manager
+- **Project Tracking**: Manage projects with status badges (*Draft*, *In Progress*, *Peer Review*, *Published*).
+- **Domain Filters**: Filter projects by *Artificial Intelligence*, *Bioinformatics*, *Materials Science*, *Cybersecurity*, etc.
+- **Collaborator Management & Creation**: Create new projects with objectives, domains, and team members.
+
+### 4. 📄 Document & Visual Media Management
+- **Drag & Drop Uploader**: Upload research papers (PDF, DOCX), datasets (CSV), and visual media files (JPG, PNG, WebP up to 25 MB).
+- **Reader Preview**: View extracted text and document details.
+- **1-Click Gemini AI Summarizer**: Generates executive summaries highlighting core hypotheses, empirical validation, and takeaways.
+
+### 5. 🤖 Google Gemini AI Research Assistant
+- **Interactive Research Q&A**: Powered by Google Gemini (`@google/generative-ai`) model (`gemini-1.5-flash`).
+- **Quick Action Prompt Chips**:
+  - 📚 *Synthesize Literature Gaps*
+  - 🧬 *Draft Research Methodology*
+  - 📄 *Summarize Key Findings*
+- **Streaming Response Display & 1-Click Copy**: Easily copy AI responses to clipboard.
+
+### 6. 👤 Academic Profile & System Settings
+- **Profile Editor**: Edit Title, University/Institution, Research Bio, and Research Interest Keywords.
+- **Settings**: Input custom Google Gemini API Key (`GEMINI_API_KEY`), view Supabase connection status, and toggle Dark/Light themes.
+
+### 7. 🖼️ Visual Media & Image Gallery Integration
+- Includes Pinterest-style high-density masonry visual gallery with location pins, color palettes, EXIF viewer, and likes.
 
 ---
 
 ## 📁 Project Folder Structure
 
 ```
-image-gallery/
-├── frontend/                   # React Frontend (Vite)
+Image_project/
+├── frontend/                   # React 19 + Vite App
 │   ├── src/
-│   │   ├── components/         # Navbar, CategoryBar, GalleryGrid, ImageCard, LightboxModal, UploadModal, ImageEditor, StatsBar, AuthModal
-│   │   ├── context/            # GalleryContext.jsx (Global State Management)
-│   │   ├── services/           # api.js & supabase.js
-│   │   ├── App.jsx             # Main Application Shell
-│   │   └── index.css           # Glassmorphism Design System & CSS Rules
+│   │   ├── components/
+│   │   │   ├── Auth/           # Login & Register views
+│   │   │   ├── Sidebar/        # Collapsible Navigation Sidebar
+│   │   │   ├── Header/         # Top Header with search & Gemini status badge
+│   │   │   ├── Dashboard/      # Overview Metrics & Progress
+│   │   │   ├── Projects/       # Research Project Manager & Modal
+│   │   │   ├── Documents/      # Document Manager & AI Summarizer
+│   │   │   ├── AiAssistant/    # Gemini AI Chat Interface
+│   │   │   ├── Profile/        # Researcher Academic Profile
+│   │   │   └── Settings/       # Gemini API Key & System Settings
+│   │   ├── context/
+│   │   │   ├── AuthContext.jsx # Authentication state
+│   │   │   ├── ResearchContext.jsx # Projects, Documents & Gemini AI state
+│   │   │   └── GalleryContext.jsx  # Visual Media Gallery state
+│   │   ├── services/
+│   │   │   ├── gemini.js       # Gemini AI client integration
+│   │   │   ├── api.js          # REST API services
+│   │   │   └── supabase.js     # Supabase database client
+│   │   ├── App.jsx             # Main Router & Layout Shell
+│   │   └── index.css           # Glassmorphism design tokens & styles
 │   └── package.json
 │
-├── backend/                    # Express Backend
-│   ├── config/                 # supabase.js connection
-│   ├── controllers/            # imageController.js & authController.js
-│   ├── middleware/             # uploadMiddleware.js (Multer storage)
-│   ├── models/                 # db.js & schema.sql (PostgreSQL / Supabase Migration)
-│   ├── routes/                 # imageRoutes.js & authRoutes.js
-│   ├── uploads/                # Uploaded image files directory
-│   ├── .env.example            # Environment variables guide
+├── backend/                    # Express REST API Backend
+│   ├── config/                 # gemini.js & supabase.js
+│   ├── controllers/            # aiController.js, projectController.js, documentController.js
+│   ├── middleware/             # uploadMiddleware.js
+│   ├── models/                 # db.js & schema.sql (Supabase/PostgreSQL schema)
+│   ├── routes/                 # aiRoutes.js, projectRoutes.js, documentRoutes.js
+│   ├── uploads/                # Local upload storage
+│   ├── .env.example            # Environment variables setup guide
 │   └── server.js               # Express server entry point
 │
-└── README.md                   # Documentation
+└── README.md                   # System Documentation
 ```
 
 ---
 
 ## ⚡ Quick Start Guide
 
-### 1. Backend Setup (`backend`)
+### 1. Start Backend (`backend`)
 
 ```bash
 cd backend
@@ -67,48 +98,33 @@ npm run dev
 ```
 The server will start at `http://localhost:5000`.
 
-### 2. Frontend Setup (`frontend`)
+### 2. Start Frontend (`frontend`)
 
-Open a new terminal window:
+Open a new terminal:
 
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-The React frontend will launch at `http://localhost:5173`.
+The React application will launch at `http://localhost:5173`.
 
 ---
 
-## 🗄️ Supabase / PostgreSQL Setup
+## 🗄️ Supabase & Gemini API Setup
 
-To connect to your live Supabase database:
-
-1. Log in to your [Supabase Dashboard](https://supabase.com).
-2. Go to the **SQL Editor** and paste the content of `backend/models/schema.sql`.
-3. Click **Run** to create the `images`, `comments`, `likes`, and `users` tables.
-4. Copy your project URL and Anon / Service Role Key from **Project Settings -> API**.
-5. Create a `.env` file in the `backend/` directory:
-
-```env
-PORT=5000
-SUPABASE_URL=https://your-project-id.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-```
-
-*Note: If no `.env` file is created, the backend automatically uses the built-in persistent store file (`backend/data/gallery_store.json`), allowing instant execution without external credentials.*
-
----
-
-## 🛠 Tech Stack
-
-- **Frontend**: React 19, Vite, Lucide Icons, Vanilla CSS (Glassmorphism design tokens)
-- **Backend**: Node.js, Express.js, Multer
-- **Database**: PostgreSQL / Supabase (`@supabase/supabase-js`)
-- **Storage**: Local Multer Uploads + Cloudinary / Supabase Storage ready
+1. Copy `backend/.env.example` to `backend/.env`.
+2. Add your keys:
+   ```env
+   PORT=5000
+   SUPABASE_URL=https://your-project-id.supabase.co
+   SUPABASE_ANON_KEY=your-supabase-anon-key
+   GEMINI_API_KEY=your_google_gemini_api_key
+   ```
+3. Run `backend/models/schema.sql` in your Supabase SQL Editor to create tables for `projects`, `documents`, `ai_chats`, and `users`.
 
 ---
 
 ## 📜 License
 
-MIT License - feel free to use and expand!
+MIT License - free for academic and commercial extension.
