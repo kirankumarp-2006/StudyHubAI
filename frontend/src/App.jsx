@@ -4,7 +4,15 @@ import { ResearchProvider, useResearch } from './context/ResearchContext';
 import { GalleryProvider } from './context/GalleryContext';
 
 import { StudentLogin } from './components/Student/StudentLogin';
-import { StudentDashboard } from './components/Student/StudentDashboard';
+import { Sidebar } from './components/Sidebar/Sidebar';
+import { Header } from './components/Header/Header';
+import { DashboardOverview } from './components/Dashboard/DashboardOverview';
+import { DocumentManager } from './components/Documents/DocumentManager';
+import { GeminiAiAssistant } from './components/AiAssistant/GeminiAiAssistant';
+import { ProjectsManager } from './components/Projects/ProjectsManager';
+import { UserProfile } from './components/Profile/UserProfile';
+import { SettingsPage } from './components/Settings/SettingsPage';
+
 import { CheckCircle, AlertCircle, Info } from 'lucide-react';
 
 const ToastOverlay = () => {
@@ -25,19 +33,39 @@ const ToastOverlay = () => {
   );
 };
 
+const MainDashboardLayout = () => {
+  const { activeTab } = useResearch();
+
+  return (
+    <div style={{ display: 'flex', gap: '1.5rem', padding: '1rem', maxWidth: '1600px', margin: '0 auto' }}>
+      {/* Permanent Left Sidebar Navigation */}
+      <Sidebar />
+
+      {/* Main Content Area */}
+      <main style={{ flex: 1, minWidth: 0 }}>
+        {/* Top Header Navigation */}
+        <Header />
+
+        {/* Dedicated Section View Router */}
+        {activeTab === 'dashboard' && <DashboardOverview />}
+        {activeTab === 'documents' && <DocumentManager />}
+        {activeTab === 'ai-assistant' && <GeminiAiAssistant />}
+        {activeTab === 'projects' && <ProjectsManager />}
+        {activeTab === 'profile' && <UserProfile />}
+        {activeTab === 'settings' && <SettingsPage />}
+
+        <ToastOverlay />
+      </main>
+    </div>
+  );
+};
+
 const AppShell = () => {
   const { isAuthenticated } = useAuth();
-
   if (!isAuthenticated) {
     return <StudentLogin />;
   }
-
-  return (
-    <main>
-      <StudentDashboard />
-      <ToastOverlay />
-    </main>
-  );
+  return <MainDashboardLayout />;
 };
 
 export default function App() {

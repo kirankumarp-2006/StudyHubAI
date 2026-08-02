@@ -3,28 +3,27 @@ import { useResearch } from '../../context/ResearchContext';
 import { useAuth } from '../../context/AuthContext';
 import { 
   LayoutDashboard, 
-  FolderKanban, 
+  BookOpen, 
   FileText, 
   Sparkles, 
   User, 
   Settings, 
-  Image as ImageIcon,
+  GraduationCap,
   LogOut, 
-  FlaskConical
+  FolderKanban
 } from 'lucide-react';
 
 export const Sidebar = () => {
-  const { activeTab, setActiveTab, projects, documents, aiChats } = useResearch();
+  const { activeTab, setActiveTab, documents, projects } = useResearch();
   const { user, logout } = useAuth();
 
   const NAV_ITEMS = [
-    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-    { id: 'projects', label: 'Research Projects', icon: FolderKanban, count: projects.length },
-    { id: 'documents', label: 'Document & Media', icon: FileText, count: documents.length },
-    { id: 'ai-assistant', label: 'Gemini AI Assistant', icon: Sparkles, badge: 'AI' },
-    { id: 'profile', label: 'Researcher Profile', icon: User },
-    { id: 'settings', label: 'System Settings', icon: Settings },
-    { id: 'gallery', label: 'Visual Image Gallery', icon: ImageIcon }
+    { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'documents', label: 'PDF Notes & Reader', icon: FileText, count: documents.length },
+    { id: 'ai-assistant', label: 'Gemini AI Study Tutor', icon: Sparkles, badge: 'AI' },
+    { id: 'projects', label: 'Study Projects', icon: FolderKanban, count: projects.length },
+    { id: 'profile', label: 'Student Profile', icon: User },
+    { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
   return (
@@ -43,7 +42,7 @@ export const Sidebar = () => {
       }}
     >
       <div>
-        {/* RMS Brand Logo */}
+        {/* Brand Logo */}
         <div 
           style={{ 
             display: 'flex', 
@@ -54,21 +53,21 @@ export const Sidebar = () => {
             marginBottom: '1.25rem'
           }}
         >
-          <div className="brand-icon">
-            <FlaskConical size={22} />
+          <div className="brand-icon" style={{ background: 'var(--pinterest-red)' }}>
+            <GraduationCap size={22} />
           </div>
           <div>
             <h1 style={{ fontSize: '1.2rem', fontWeight: 800, lineHeight: 1.1 }}>
-              Researc<span className="gradient-text">Lab</span>
+              Study<span className="gradient-text">Hub</span> AI
             </h1>
             <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              AI Management System
+              Student Summary Portal
             </span>
           </div>
         </div>
 
         {/* Navigation List */}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           {NAV_ITEMS.map(({ id, label, icon: Icon, count, badge }) => {
             const isActive = activeTab === id;
             return (
@@ -80,19 +79,19 @@ export const Sidebar = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '14px',
+                  padding: '0.8rem 1rem',
+                  borderRadius: '16px',
                   border: 'none',
                   background: isActive ? 'var(--accent-primary)' : 'transparent',
                   color: isActive ? '#ffffff' : 'var(--text-secondary)',
                   fontWeight: isActive ? 700 : 500,
-                  fontSize: '0.9rem',
+                  fontSize: '0.92rem',
                   cursor: 'pointer',
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <Icon size={18} color={isActive ? '#fff' : (id === 'ai-assistant' ? '#e60023' : 'currentColor')} />
+                  <Icon size={19} color={isActive ? '#fff' : (id === 'ai-assistant' ? '#e60023' : 'currentColor')} />
                   <span>{label}</span>
                 </div>
 
@@ -131,7 +130,7 @@ export const Sidebar = () => {
         </nav>
       </div>
 
-      {/* User Footer Card & Logout */}
+      {/* User Card & Logout */}
       <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
         {user && (
           <div 
@@ -139,24 +138,23 @@ export const Sidebar = () => {
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'space-between', 
-              padding: '0.6rem 0.75rem', 
+              padding: '0.65rem 0.75rem', 
               borderRadius: '14px',
-              background: 'rgba(255,255,255,0.03)',
-              marginBottom: '0.5rem'
+              background: 'rgba(255,255,255,0.03)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <img 
-                src={user.avatar} 
-                alt="User" 
+                src={user.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex'} 
+                alt="Student" 
                 style={{ width: '36px', height: '36px', borderRadius: '50%', border: '2px solid var(--pinterest-red)' }} 
               />
               <div style={{ overflow: 'hidden' }}>
                 <div style={{ fontWeight: 700, fontSize: '0.85rem', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '120px' }}>
                   {user.name}
                 </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '120px' }}>
-                  {user.title || 'Researcher'}
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  Student
                 </div>
               </div>
             </div>
