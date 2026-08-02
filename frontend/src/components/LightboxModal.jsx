@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useGallery } from '../context/GalleryContext';
 import { 
   X, 
@@ -30,13 +30,25 @@ export const LightboxModal = () => {
   } = useGallery();
 
   const [zoom, setZoom] = useState(1);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+
   const [isPlayingSlideshow, setIsPlayingSlideshow] = useState(false);
   const [activeTab, setActiveTab] = useState('comments'); // 'comments' | 'exif'
   const [commentInput, setCommentInput] = useState('');
 
+  const imageRef = useRef(null);
+
   if (!activeLightboxImage) return null;
 
   const currentIndex = images.findIndex(img => img.id === activeLightboxImage.id);
+
+  // Reset zoom & position when changing images
+  const resetTransform = () => {
+    setZoom(1);
+    setPosition({ x: 0, y: 0 });
+  };
 
   // Keyboard navigation
   useEffect(() => {
@@ -66,18 +78,53 @@ export const LightboxModal = () => {
     };
   }, [isPlayingSlideshow, currentIndex, images]);
 
+  // Mouse Wheel Zoom
+  const handleWheel = (e) => {
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      setZoom(z => Math.min(z + 0.2, 3.5));
+    } else {
+      setZoom(z => {
+        const nextZoom = Math.max(z - 0.2, 1);
+        if (nextZoom === 1) setPosition({ x: 0, y: 0 });
+        return nextZoom;
+      });
+    }
+  };
+
+  // Drag & Pan handlers
+  const handleMouseDown = (e) => {
+    if (zoom > 1) {
+      setIsDragging(true);
+      setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+    }
+  };
+
+  const handleMouseMove = (e) => {
+    if (isDragging && zoom > 1) {
+      setPosition({
+        x: e.clientX - dragStart.x,
+        y: e.clientY - dragStart.y
+      });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
   const navigatePrev = () => {
     if (images.length === 0) return;
     const prevIndex = (currentIndex - 1 + images.length) % images.length;
     setActiveLightboxImage(images[prevIndex]);
-    setZoom(1);
+    resetTransform();
   };
 
   const navigateNext = () => {
     if (images.length === 0) return;
     const nextIndex = (currentIndex + 1) % images.length;
     setActiveLightboxImage(images[nextIndex]);
-    setZoom(1);
+    resetTransform();
   };
 
   const handleDownload = () => {
@@ -109,7 +156,15 @@ export const LightboxModal = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left: Main Image Display Area */}
-        <div className="lightbox-main">
+        <div 
+          className="lightbox-main"
+          onWheel={handleWheel}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          style={{ cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+        >
           <button 
             className="lightbox-nav-prev" 
             onClick={navigatePrev}
@@ -119,10 +174,15 @@ export const LightboxModal = () => {
           </button>
 
           <img 
+            ref={imageRef}
             src={activeLightboxImage.url} 
             alt={activeLightboxImage.title}
             className="lightbox-image"
-            style={{ transform: `scale(${zoom})` }}
+            style={{ 
+              transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
+              transition: isDragging ? 'none' : 'transform 0.2s ease-out'
+            }}
+            draggable={false}
           />
 
           <button 
@@ -137,22 +197,26 @@ export const LightboxModal = () => {
           <div className="lightbox-controls">
             <button 
               className="icon-btn" 
-              onClick={() => setZoom(z => Math.min(z + 0.25, 3))}
+              onClick={() => setZoom(z => Math.min(z + 0.25, 3.5))}
               title="Zoom In"
             >
               <ZoomIn size={18} />
             </button>
             <button 
               className="icon-btn" 
-              onClick={() => setZoom(z => Math.max(z - 0.25, 0.5))}
+              onClick={() => setZoom(z => {
+                const n = Math.max(z - 0.25, 1);
+                if (n === 1) setPosition({ x: 0, y: 0 });
+                return n;
+              })}
               title="Zoom Out"
             >
               <ZoomOut size={18} />
             </button>
             <button 
               className="icon-btn" 
-              onClick={() => setZoom(1)}
-              title="Reset Zoom"
+              onClick={resetTransform}
+              title="Reset Zoom & Pan"
             >
               <RotateCcw size={18} />
             </button>
