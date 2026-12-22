@@ -46,6 +46,7 @@ export const FriendsPage = () => {
   const [busyId, setBusyId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(null);
+  const [justConnectedBanner, setJustConnectedBanner] = useState('');
 
   const changeTab = (tab) => {
     setActiveTab(tab);
@@ -129,6 +130,8 @@ export const FriendsPage = () => {
     setBusyId(requestId);
     try {
       await acceptFriendRequestAPI(requestId);
+      setJustConnectedBanner(`Connected with ${name || 'your classmate'}!`);
+      setTimeout(() => setJustConnectedBanner(''), 3500);
       showToast(`You are now connected with ${name || 'this student'}!`, 'success');
       await Promise.all([loadRequests(), loadFriends(), loadDiscover(discoverQuery)]);
       refreshNotifications();
@@ -303,6 +306,26 @@ export const FriendsPage = () => {
         </button>
       </div>
 
+      {justConnectedBanner && (
+        <div
+          className="connect-confirm-pop"
+          style={{
+            padding: '0.85rem 1.15rem',
+            borderRadius: '14px',
+            background: 'var(--success-soft)',
+            border: '1px solid rgba(25,201,149,0.45)',
+            color: 'var(--success)',
+            fontSize: '0.86rem',
+            fontWeight: 700,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.55rem'
+          }}
+        >
+          <UserCheck size={18} /> {justConnectedBanner} You can now share academic files securely.
+        </div>
+      )}
+
       {errorMsg && (
         <div
           style={{
@@ -353,7 +376,7 @@ export const FriendsPage = () => {
               {students.map((student) => (
                 <div
                   key={student.id}
-                  className="glass-panel"
+                  className="glass-panel card-3d-hover"
                   style={{ padding: '1.25rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}
                 >
                   <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>

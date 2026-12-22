@@ -326,10 +326,29 @@ export const AiAssistantHub = () => {
         {/* Header */}
         <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-            <AiOrb3D size={38} />
+            <AiOrb3D
+              size={38}
+              state={
+                sending
+                  ? 'thinking'
+                  : errorMsg
+                  ? 'error'
+                  : input.trim()
+                  ? 'listening'
+                  : 'idle'
+              }
+            />
             <div>
               <h3 style={{ fontSize: '1.02rem', fontWeight: 800 }}>StudyHub AI Tutor</h3>
-              <span style={{ fontSize: '0.72rem', color: 'var(--cyan)', fontWeight: 600 }}>Powered by Google Gemini · Strictly Private</span>
+              <span style={{ fontSize: '0.72rem', color: errorMsg ? 'var(--error)' : 'var(--cyan)', fontWeight: 600 }}>
+                {sending
+                  ? 'Thinking with Gemini AI…'
+                  : errorMsg
+                  ? 'Request failed — retry below'
+                  : input.trim()
+                  ? 'Listening · ready to answer'
+                  : 'Powered by Google Gemini · Strictly Private'}
+              </span>
             </div>
           </div>
 

@@ -164,20 +164,32 @@ export const DashboardOverview = () => {
       {/* Key Metrics */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.95rem' }}>
         {[
-          { label: 'Study Progress', value: `${stats.studyProgress}%`, sub: `${stats.completedTasks}/${stats.totalTasks} tasks done`, icon: CheckCircle2, color: '#19C995' },
-          { label: 'StudyVerse XP', value: `${gStats.xp}`, sub: `Level ${gStats.level} · ${gStats.current_streak}d streak`, icon: Trophy, color: '#8055F6' },
-          { label: 'Upcoming Exams', value: stats.upcomingExamsCount, sub: `${stats.coursesCount} courses active`, icon: GraduationCap, color: '#F5B94C' },
-          { label: 'Friends & Shares', value: stats.friendsCount, sub: `${stats.sharedWithMeCount} files shared`, icon: Users, color: '#25C8F5' }
-        ].map(({ label, value, sub, icon: Icon, color }) => (
-          <TiltCard3D key={label} className="glass-panel" style={{ padding: '1.15rem', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: `${color}22`, border: `1px solid ${color}45`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Icon size={21} color={color} />
+          { label: 'Study Progress', value: `${stats.studyProgress}%`, sub: `${stats.completedTasks}/${stats.totalTasks} tasks done`, icon: CheckCircle2, color: '#19C995', path: '/study-planner', pct: stats.studyProgress },
+          { label: 'StudyVerse XP', value: `${gStats.xp}`, sub: `Level ${gStats.level} · ${gStats.current_streak}d streak`, icon: Trophy, color: '#8055F6', path: '/studyverse', pct: Math.min(100, Math.round(((gStats.xp % 200) / 200) * 100)) },
+          { label: 'Upcoming Exams', value: stats.upcomingExamsCount, sub: `${stats.coursesCount} courses active`, icon: GraduationCap, color: '#F5B94C', path: '/study-planner?tab=exams' },
+          { label: 'Friends & Shares', value: stats.friendsCount, sub: `${stats.sharedWithMeCount} files shared`, icon: Users, color: '#25C8F5', path: '/friends' }
+        ].map(({ label, value, sub, icon: Icon, color, path, pct }) => (
+          <TiltCard3D
+            key={label}
+            className="glass-panel"
+            onClick={() => navigate(path)}
+            style={{ padding: '1.15rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '0.65rem', cursor: 'pointer' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: `${color}22`, border: `1px solid ${color}45`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Icon size={21} color={color} />
+              </div>
+              <div>
+                <div style={{ fontSize: '1.45rem', fontWeight: 900, fontFamily: "'Outfit', sans-serif", lineHeight: 1 }}>{value}</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-2)', marginTop: '0.16rem' }}>{label}</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-3)' }}>{sub}</div>
+              </div>
             </div>
-            <div>
-              <div style={{ fontSize: '1.45rem', fontWeight: 900, fontFamily: "'Outfit', sans-serif", lineHeight: 1 }}>{value}</div>
-              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-2)', marginTop: '0.16rem' }}>{label}</div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-3)' }}>{sub}</div>
-            </div>
+            {pct !== undefined && (
+              <div style={{ width: '100%', height: '5px', borderRadius: '99px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', borderRadius: '99px', background: color, transition: 'width 0.5s ease' }} />
+              </div>
+            )}
           </TiltCard3D>
         ))}
       </div>

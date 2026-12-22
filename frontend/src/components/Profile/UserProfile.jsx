@@ -3,8 +3,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useResearch } from '../../context/ResearchContext';
 import { UserAvatar } from '../Common/UserAvatar';
 import { AvatarCropModal } from './AvatarCropModal';
+import { fetchStudyVerseAPI } from '../../services/api';
 import {
-  User, Save, Camera, Trash2
+  User, Save, Camera, Trash2, Trophy, Flame, Zap
 } from 'lucide-react';
 
 const COURSE_OPTIONS = ['B.Tech', 'B.Sc', 'B.Com', 'BBA', 'Diploma', 'M.Tech', 'M.Sc', 'Other'];
@@ -28,6 +29,13 @@ export const UserProfile = () => {
   const [cropFileUrl, setCropFileUrl] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState({ type: '', text: '' });
+  const [verseStats, setVerseStats] = useState(null);
+
+  useEffect(() => {
+    fetchStudyVerseAPI()
+      .then((res) => setVerseStats(res?.data || null))
+      .catch(() => setVerseStats(null));
+  }, []);
 
   const withExistingOption = (options, currentValue) =>
     currentValue && !options.includes(currentValue) ? [currentValue, ...options] : options;
@@ -255,6 +263,19 @@ export const UserProfile = () => {
           <p style={{ color: 'var(--text-3)', fontSize: '0.82rem', marginTop: '0.15rem' }}>
             🎓 {collegeName || 'College/University'} · ✉️ {email}
           </p>
+          {verseStats?.stats && (
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.75rem' }}>
+              <span className="status-badge" style={{ background: 'var(--violet-soft)', color: 'var(--violet-light)' }}>
+                <Zap size={12} /> Level {verseStats.stats.level} · {verseStats.stats.xp} XP
+              </span>
+              <span className="status-badge" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }}>
+                <Flame size={12} /> {verseStats.stats.current_streak}d Streak
+              </span>
+              <span className="status-badge" style={{ background: 'var(--cyan-soft)', color: 'var(--cyan)' }}>
+                <Trophy size={12} /> {(verseStats.achievements || []).filter((a) => a.unlocked).length} Badges
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

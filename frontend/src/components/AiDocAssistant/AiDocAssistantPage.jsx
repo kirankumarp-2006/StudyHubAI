@@ -102,7 +102,18 @@ export const AiDocAssistantPage = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <AiOrb3D size={50} />
+          <AiOrb3D
+            size={50}
+            state={
+              analyzing
+                ? 'thinking'
+                : errorMsg
+                ? 'error'
+                : question.trim()
+                ? 'listening'
+                : 'idle'
+            }
+          />
           <div>
             <h2 style={{ fontSize: '1.45rem', fontWeight: 800 }}>AI Document Assistant</h2>
             <p style={{ color: 'var(--text-2)', fontSize: '0.86rem', marginTop: '0.15rem' }}>

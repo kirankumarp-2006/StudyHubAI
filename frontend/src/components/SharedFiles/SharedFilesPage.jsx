@@ -382,7 +382,7 @@ export const SharedFilesPage = () => {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
             {sharedWithMe.map((file) => (
-              <div key={file.id} className="glass-panel" style={{ padding: '1.25rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem' }}>
+              <div key={file.id} className="glass-panel card-3d-hover" style={{ padding: '1.25rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
                     <span className="status-badge" style={{ background: 'rgba(14,165,233,0.14)', color: '#0ea5e9' }}>
@@ -442,7 +442,7 @@ export const SharedFilesPage = () => {
             const VIcon = vMeta.icon;
             const shares = file.file_shares || [];
             return (
-              <div key={file.id} className="glass-panel" style={{ padding: '1.25rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem' }}>
+              <div key={file.id} className="glass-panel card-3d-hover" style={{ padding: '1.25rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
                     <span className="status-badge" style={{ background: vMeta.bg, color: vMeta.color }}>
@@ -627,8 +627,17 @@ export const SharedFilesPage = () => {
                 </div>
               )}
 
+              {isUploading && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '0.76rem', color: 'var(--cyan)', fontWeight: 600 }}>
+                    Encrypting & uploading to secure storage…
+                  </span>
+                  <div className="upload-progress-bar"><span /></div>
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
-                <button type="button" className="btn-secondary" onClick={() => setShowUploadModal(false)}>Cancel</button>
+                <button type="button" className="btn-secondary" disabled={isUploading} onClick={() => setShowUploadModal(false)}>Cancel</button>
                 <button type="submit" className="pinterest-btn" disabled={isUploading} style={{ borderRadius: '12px' }}>
                   <Upload size={16} /> {isUploading ? 'Uploading securely…' : 'Upload File'}
                 </button>
