@@ -10,6 +10,30 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   const isRegisteringRef = useRef(false);
+  const profileHydratedRef = useRef(false);
+
+  const mapProfileToUserFields = (p) => ({
+    name: p.name ?? '',
+    phone: p.phone ?? '',
+    gender: p.gender ?? 'Other',
+    avatar: p.avatar ?? '',
+    avatarPath: p.avatar_path ?? '',
+    bio: p.bio ?? '',
+    collegeName: p.college_name ?? '',
+    course: p.course ?? '',
+    branch: p.branch ?? '',
+    standard: p.standard ?? '',
+    semester: p.semester ?? '',
+    interests: Array.isArray(p.interests) ? p.interests : [],
+    learningGoals: p.learning_goals ?? '',
+    studyTime: p.study_time ?? '',
+    targetCareer: p.target_career ?? '',
+    skillLevel: p.skill_level ?? '',
+    githubUsername: p.github_username ?? '',
+    githubConnected: Boolean(p.github_connected),
+    isProfileDiscoverable: p.is_profile_discoverable !== false,
+    onboardingCompleted: Boolean(p.onboarding_completed)
+  });
 
   const getGenderAvatar = (gender, email) => {
     const seed = encodeURIComponent(email || 'student');
@@ -80,34 +104,21 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await fetchMyProfileAPI();
       const p = res?.data;
-      if (!p) return;
+      if (!p) return null;
+      profileHydratedRef.current = true;
+      const mapped = mapProfileToUserFields(p);
       setUser((prev) => {
         if (!prev || prev.id !== baseUser.id) return prev;
         return {
           ...prev,
-          name: p.name || prev.name,
-          phone: p.phone || prev.phone,
-          gender: p.gender || prev.gender,
-          avatar: p.avatar || prev.avatar,
-          bio: p.bio || '',
-          collegeName: p.college_name || prev.collegeName,
-          course: p.course || prev.course,
-          branch: p.branch || prev.branch,
-          standard: p.standard || prev.standard,
-          semester: p.semester || prev.semester,
-          interests: Array.isArray(p.interests) ? p.interests : prev.interests,
-          learningGoals: p.learning_goals || prev.learningGoals,
-          studyTime: p.study_time || prev.studyTime,
-          targetCareer: p.target_career || prev.targetCareer,
-          skillLevel: p.skill_level || prev.skillLevel,
-          githubUsername: p.github_username || prev.githubUsername,
-          githubConnected: Boolean(p.github_connected || prev.githubConnected),
-          isProfileDiscoverable: p.is_profile_discoverable !== false,
-          onboardingCompleted: Boolean(p.onboarding_completed || prev.onboardingCompleted)
+          ...mapped,
+          name: mapped.name || prev.name
         };
       });
-    } catch {
-      // Migration may not be applied yet; keep Supabase Auth metadata cleanly
+      return p;
+    } catch (err) {
+      console.warn('Profile hydration warning:', err.message);
+      return null;
     }
   };
 
@@ -152,10 +163,16 @@ export const AuthProvider = ({ children }) => {
           event === 'USER_UPDATED')
       ) {
         const built = buildUser(session.user);
-        setUser(built);
-        setIsAuthenticated(true);
-        hydrateFromBackendProfile(built);
+        if (event === 'USER_UPDATED' && profileHydratedRef.current) {
+          // Do not overwrite DB-hydrated profile fields (e.g. removed avatar / edited name) with auth metadata
+          hydrateFromBackendProfile(built);
+        } else {
+          setUser(built);
+          setIsAuthenticated(true);
+          hydrateFromBackendProfile(built);
+        }
       } else if (event === 'SIGNED_OUT') {
+        profileHydratedRef.current = false;
         setUser(null);
         setIsAuthenticated(false);
       }
@@ -227,29 +244,28 @@ export const AuthProvider = ({ children }) => {
 
   const completeOnboarding = async (onboardingData) => {
     const email = user?.email || '';
-    if (email) {
-      localStorage.setItem('onboarding_completed_' + email, 'true');
-    }
-
     const updatedData = {
       ...onboardingData,
       onboardingCompleted: true,
       onboardingRemindLaterTimestamp: 0
     };
 
-    setUser((prev) => ({ ...prev, ...updatedData }));
-
     try {
-      await supabase.auth.updateUser({ data: updatedData });
-    } catch (e) {
-      console.warn('Supabase metadata sync error:', e);
+      const res = await updateMyProfileAPI(updatedData);
+      if (email) {
+        localStorage.setItem('onboarding_completed_' + email, 'true');
+      }
+      if (res?.data) {
+        profileHydratedRef.current = true;
+        setUser((prev) => (prev ? { ...prev, ...mapProfileToUserFields(res.data) } : prev));
+      } else {
+        setUser((prev) => (prev ? { ...prev, ...updatedData } : prev));
+      }
+      supabase.auth.updateUser({ data: updatedData }).catch(() => {});
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message || 'Could not save onboarding profile.' };
     }
-    try {
-      await updateMyProfileAPI(updatedData);
-    } catch (e) {
-      console.warn('Backend profile sync skipped:', e.message);
-    }
-    return { success: true };
   };
 
   const postponeOnboarding = async () => {
@@ -282,57 +298,86 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Persist profile updates to both Supabase Auth metadata AND public.profiles table
+  // Persist profile updates to public.profiles FIRST; never report success if DB save fails!
   const updateProfile = async (profileData) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const updated = { ...prev, ...profileData };
-      if (profileData.githubUsername && prev.email) {
-        localStorage.setItem('github_user_' + prev.email, profileData.githubUsername);
+    try {
+      const res = await updateMyProfileAPI(profileData);
+      const savedProfile = res?.data;
+      if (!savedProfile) {
+        return { authSaved: false, profileSaved: false, error: 'Server returned an empty profile response.' };
       }
-      return updated;
-    });
 
-    const results = { authSaved: false, profileSaved: false, error: null };
-    try {
-      const { error } = await supabase.auth.updateUser({ data: profileData });
-      if (!error) results.authSaved = true;
-      else results.error = error.message;
+      profileHydratedRef.current = true;
+      const mapped = mapProfileToUserFields(savedProfile);
+      setUser((prev) => {
+        if (!prev) return prev;
+        if (profileData.githubUsername && prev.email) {
+          localStorage.setItem('github_user_' + prev.email, profileData.githubUsername);
+        }
+        return { ...prev, ...mapped };
+      });
+
+      // Keep Supabase Auth metadata synced in the background (non-blocking)
+      let authSaved = false;
+      try {
+        const { error: authErr } = await supabase.auth.updateUser({ data: profileData });
+        authSaved = !authErr;
+      } catch {
+        authSaved = false;
+      }
+
+      return { authSaved, profileSaved: true, data: savedProfile, error: null };
     } catch (err) {
-      results.error = err.message;
+      return {
+        authSaved: false,
+        profileSaved: false,
+        error: err?.message || 'Failed to save profile to the database.'
+      };
     }
-    try {
-      await updateMyProfileAPI(profileData);
-      results.profileSaved = true;
-    } catch (err) {
-      if (!results.error) results.error = err.message;
-    }
-    return results;
   };
 
-  // Persist avatar upload & sync immediately across app without logout/reload
+  // Persist avatar upload & sync immediately across app from authoritative DB row
   const uploadAvatar = async (blob, filename) => {
     const res = await uploadMyAvatarAPI(blob, filename);
-    const newUrl = res?.data?.avatar || '';
-    const newPath = res?.data?.avatar_path || '';
-    setUser((prev) => (prev ? { ...prev, avatar: newUrl, avatarPath: newPath } : prev));
-    try {
-      await supabase.auth.updateUser({ data: { avatar: newUrl } });
-    } catch {
-      // Non-fatal; profiles table is source of truth
+    const updatedRow = res?.data?.profile;
+    const newUrl = updatedRow?.avatar || res?.data?.avatar || '';
+    const newPath = updatedRow?.avatar_path || res?.data?.avatar_path || '';
+    if (!newUrl) {
+      throw new Error('Server did not return the uploaded profile picture URL.');
     }
+
+    profileHydratedRef.current = true;
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            ...(updatedRow ? mapProfileToUserFields(updatedRow) : {}),
+            avatar: newUrl,
+            avatarPath: newPath
+          }
+        : prev
+    );
+
+    supabase.auth.updateUser({ data: { avatar: newUrl } }).catch(() => {});
     return newUrl;
   };
 
   // Remove uploaded avatar & restore default initials avatar immediately
   const removeAvatar = async () => {
-    await removeMyAvatarAPI();
-    setUser((prev) => (prev ? { ...prev, avatar: '', avatarPath: '' } : prev));
-    try {
-      await supabase.auth.updateUser({ data: { avatar: '' } });
-    } catch {
-      // Non-fatal
-    }
+    const res = await removeMyAvatarAPI();
+    const updatedRow = res?.data?.profile;
+    profileHydratedRef.current = true;
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            ...(updatedRow ? mapProfileToUserFields(updatedRow) : {}),
+            avatar: '',
+            avatarPath: ''
+          }
+        : prev
+    );
+    supabase.auth.updateUser({ data: { avatar: '' } }).catch(() => {});
   };
 
   return (

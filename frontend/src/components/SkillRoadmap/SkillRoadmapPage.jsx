@@ -167,7 +167,7 @@ export const SkillRoadmapPage = () => {
                       </div>
                     </div>
                   </div>
-                  <button type="button" onClick={() => deleteRoadmapAPI(rm.id).then(loadData)} style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => deleteRoadmapAPI(rm.id).then(() => { showToast('Roadmap deleted.', 'info'); loadData(); }).catch((err) => showToast(err.message, 'error'))} style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer' }}>
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -181,7 +181,7 @@ export const SkillRoadmapPage = () => {
                         </span>
                         <span style={{ textDecoration: t.is_completed ? 'line-through' : 'none' }}>{t.title}</span>
                       </button>
-                      <button type="button" onClick={() => deleteRoadmapTopicAPI(t.id).then(loadData)} style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer' }}>
+                      <button type="button" onClick={() => deleteRoadmapTopicAPI(t.id).then(loadData).catch((err) => showToast(err.message, 'error'))} style={{ background: 'none', border: 'none', color: 'var(--text-3)', cursor: 'pointer' }}>
                         <X size={13} />
                       </button>
                     </div>

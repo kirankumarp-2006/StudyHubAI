@@ -5,7 +5,7 @@ import {
   fetchTasksAPI, createTaskAPI, updateTaskAPI, deleteTaskAPI,
   fetchExamsAPI, createExamAPI, updateExamAPI, deleteExamAPI,
   fetchSessionsAPI, createSessionAPI, updateSessionAPI, deleteSessionAPI,
-  sendAiChatAPI
+  sendAiChatStrictAPI
 } from '../../services/api';
 import {
   Calendar, Clock, CheckCircle2, Plus, Trash2, Sparkles, Check,
@@ -147,10 +147,12 @@ export const StudyPlanner = () => {
   };
 
   const handleExamReadiness = async (exam, readiness) => {
+    const prevVal = exam.readiness;
     setExams((prev) => prev.map((ex) => (ex.id === exam.id ? { ...ex, readiness } : ex)));
     try {
       await updateExamAPI(exam.id, { readiness });
     } catch (err) {
+      setExams((prev) => prev.map((ex) => (ex.id === exam.id ? { ...ex, readiness: prevVal } : ex)));
       showToast(err.message, 'error');
     }
   };
@@ -210,14 +212,19 @@ export const StudyPlanner = () => {
   const handleGenerateAiPlan = async (e) => {
     e.preventDefault();
     setIsGenerating(true);
-    const prompt = `Create a structured ${daysLeft}-day exam study schedule with ${dailyHours} study hours per day for these subjects: ${subjectsInput || 'Core Engineering Subjects'}. Include daily goals, weekly milestones, revision days, and mock tests.`;
-    const res = await sendAiChatAPI({ prompt, category: 'Study Planner' });
-    setIsGenerating(false);
-    if (res?.response) {
-      setAiPlan(res.response);
-      showToast('AI Study Plan generated!', 'success');
-    } else {
-      showToast('AI service unavailable right now.', 'error');
+    try {
+      const prompt = `Create a structured ${daysLeft}-day exam study schedule with ${dailyHours} study hours per day for these subjects: ${subjectsInput || 'Core Engineering Subjects'}. Include daily goals, weekly milestones, revision days, and mock tests.`;
+      const res = await sendAiChatStrictAPI({ prompt, category: 'Study Planner' });
+      if (res?.data?.response) {
+        setAiPlan(res.data.response);
+        showToast('AI Study Plan generated!', 'success');
+      } else {
+        showToast('AI returned an empty study plan. Please try again.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'AI service unavailable right now.', 'error');
+    } finally {
+      setIsGenerating(false);
     }
   };
 

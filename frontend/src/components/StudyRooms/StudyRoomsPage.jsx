@@ -216,7 +216,7 @@ export const StudyRoomsPage = () => {
                     {room.shared_goal && <p style={{ fontSize: '0.8rem', color: 'var(--text-2)', marginTop: '0.2rem' }}>Goal: {room.shared_goal}</p>}
                   </div>
                   {isHost && (
-                    <button type="button" onClick={() => deleteRoomAPI(room.id).then(loadAll)} style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer' }} title="Delete Room">
+                    <button type="button" onClick={() => deleteRoomAPI(room.id).then(() => { showToast('Room deleted.', 'info'); loadAll(); }).catch((err) => showToast(err.message, 'error'))} style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer' }} title="Delete Room">
                       <Trash2 size={15} />
                     </button>
                   )}
@@ -257,11 +257,11 @@ export const StudyRoomsPage = () => {
                     <Users size={14} color="var(--cyan)" /> {activeMembers.length} active participant{activeMembers.length === 1 ? '' : 's'}
                   </div>
                   {!myMember || myMember.status === 'invited' ? (
-                    <button type="button" className="btn-success" style={{ padding: '0.35rem 0.75rem', fontSize: '0.76rem' }} onClick={() => joinRoomAPI(room.id).then(() => { showToast('Joined room!', 'success'); loadAll(); })}>
+                    <button type="button" className="btn-success" style={{ padding: '0.35rem 0.75rem', fontSize: '0.76rem' }} onClick={() => joinRoomAPI(room.id).then(() => { showToast('Joined room!', 'success'); loadAll(); }).catch((err) => showToast(err.message, 'error'))}>
                       Join Room
                     </button>
                   ) : !isHost && (
-                    <button type="button" className="btn-secondary" style={{ padding: '0.35rem 0.7rem', fontSize: '0.75rem' }} onClick={() => leaveRoomAPI(room.id).then(loadAll)}>
+                    <button type="button" className="btn-secondary" style={{ padding: '0.35rem 0.7rem', fontSize: '0.75rem' }} onClick={() => leaveRoomAPI(room.id).then(() => { showToast('Left room.', 'info'); loadAll(); }).catch((err) => showToast(err.message, 'error'))}>
                       <LogOut size={13} /> Leave
                     </button>
                   )}

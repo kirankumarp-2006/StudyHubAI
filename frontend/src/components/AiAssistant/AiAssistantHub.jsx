@@ -104,6 +104,11 @@ export const AiAssistantHub = () => {
 
   const bottomRef = useRef(null);
 
+  const activeConvIdRef = useRef('');
+  useEffect(() => {
+    activeConvIdRef.current = activeConvId;
+  }, [activeConvId]);
+
   const loadConversations = useCallback(async () => {
     setLoadingConvs(true);
     setErrorMsg('');
@@ -111,7 +116,7 @@ export const AiAssistantHub = () => {
       const res = await fetchAiConversationsAPI();
       const list = res.data || [];
       setConversations(list);
-      if (list.length > 0 && !activeConvId) {
+      if (list.length > 0 && !activeConvIdRef.current) {
         setActiveConvId(list[0].id);
       }
     } catch (err) {
@@ -119,7 +124,7 @@ export const AiAssistantHub = () => {
     } finally {
       setLoadingConvs(false);
     }
-  }, [activeConvId]);
+  }, []);
 
   useEffect(() => {
     loadConversations();

@@ -269,7 +269,7 @@ export const StudentProfileView = () => {
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{file.title}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-3)', marginTop: '0.15rem' }}>
-                    {file.file_type.toUpperCase()} · {formatBytes(file.file_size_bytes)} · {file.category} · {new Date(file.created_at).toLocaleDateString()}
+                    {(file.file_type || 'file').toUpperCase()} · {formatBytes(file.file_size_bytes)} · {file.category} · {new Date(file.created_at).toLocaleDateString()}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem' }}>

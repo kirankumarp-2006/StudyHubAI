@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useResearch } from '../../context/ResearchContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { ModalPortal } from '../Common/ModalPortal';
 import {
   Lock, KeyRound, ShieldCheck, Bell, Eye, Sun, Moon,
   Link2, Trash2, LogOut, CheckCircle2, AlertCircle, Sparkles, Database
@@ -18,12 +19,30 @@ export const SettingsPage = () => {
   const [pwdLoading, setPwdLoading] = useState(false);
   const [pwdFeedback, setPwdFeedback] = useState({ type: '', text: '' });
 
-  // Settings toggles state
-  const [inAppReminders, setInAppReminders] = useState(true);
-  const [studyTaskAlerts, setStudyTaskAlerts] = useState(true);
-  const [emailDigests, setEmailDigests] = useState(false);
+  const prefsKey = `studyhub_prefs_${user?.id || 'anon'}`;
+  const loadSavedPrefs = () => {
+    try {
+      return JSON.parse(localStorage.getItem(prefsKey) || '{}');
+    } catch {
+      return {};
+    }
+  };
+
+  // Settings toggles state (persisted per user in localStorage)
+  const [inAppReminders, setInAppReminders] = useState(() => loadSavedPrefs().inAppReminders !== false);
+  const [studyTaskAlerts, setStudyTaskAlerts] = useState(() => loadSavedPrefs().studyTaskAlerts !== false);
+  const [emailDigests, setEmailDigests] = useState(() => Boolean(loadSavedPrefs().emailDigests));
   const [privateProfile, setPrivateProfile] = useState(user?.isProfileDiscoverable === false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  useEffect(() => {
+    setPrivateProfile(user?.isProfileDiscoverable === false);
+  }, [user?.isProfileDiscoverable]);
+
+  const savePref = (key, value) => {
+    const next = { ...loadSavedPrefs(), [key]: value };
+    localStorage.setItem(prefsKey, JSON.stringify(next));
+  };
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
@@ -168,7 +187,7 @@ export const SettingsPage = () => {
             <input
               type="checkbox"
               checked={inAppReminders}
-              onChange={(e) => { setInAppReminders(e.target.checked); showToast(`In-app reminders ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
+              onChange={(e) => { setInAppReminders(e.target.checked); savePref('inAppReminders', e.target.checked); showToast(`In-app reminders ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
               style={{ width: '20px', height: '20px', accentColor: 'var(--red)', cursor: 'pointer' }}
             />
           </div>
@@ -181,7 +200,7 @@ export const SettingsPage = () => {
             <input
               type="checkbox"
               checked={studyTaskAlerts}
-              onChange={(e) => { setStudyTaskAlerts(e.target.checked); showToast(`Study task alerts ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
+              onChange={(e) => { setStudyTaskAlerts(e.target.checked); savePref('studyTaskAlerts', e.target.checked); showToast(`Study task alerts ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
               style={{ width: '20px', height: '20px', accentColor: 'var(--red)', cursor: 'pointer' }}
             />
           </div>
@@ -194,7 +213,7 @@ export const SettingsPage = () => {
             <input
               type="checkbox"
               checked={emailDigests}
-              onChange={(e) => { setEmailDigests(e.target.checked); showToast(`Email digests ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
+              onChange={(e) => { setEmailDigests(e.target.checked); savePref('emailDigests', e.target.checked); showToast(`Email digests ${e.target.checked ? 'enabled' : 'disabled'}`, 'info'); }}
               style={{ width: '20px', height: '20px', accentColor: 'var(--red)', cursor: 'pointer' }}
             />
           </div>
@@ -217,9 +236,13 @@ export const SettingsPage = () => {
             checked={privateProfile}
             onChange={async (e) => {
               const hidden = e.target.checked;
-              setPrivateProfile(hidden);
-              await updateProfile({ isProfileDiscoverable: !hidden });
-              showToast(hidden ? 'Profile hidden from student discovery.' : 'Profile visible in student discovery.', 'info');
+              const res = await updateProfile({ isProfileDiscoverable: !hidden });
+              if (res?.profileSaved) {
+                setPrivateProfile(hidden);
+                showToast(hidden ? 'Profile hidden from student discovery.' : 'Profile visible in student discovery.', 'info');
+              } else {
+                showToast(res?.error || 'Could not update privacy setting.', 'error');
+              }
             }}
             style={{ width: '20px', height: '20px', accentColor: '#10b981', cursor: 'pointer' }}
           />
@@ -341,6 +364,7 @@ export const SettingsPage = () => {
 
       {/* Delete Account Modal Confirmation */}
       {showDeleteModal && (
+        <ModalPortal>
         <div className="modal-backdrop" style={{ zIndex: 9999 }} onClick={() => setShowDeleteModal(false)}>
           <div className="modal-content" style={{ maxWidth: '440px', borderRadius: '24px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -374,6 +398,7 @@ export const SettingsPage = () => {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
     </div>

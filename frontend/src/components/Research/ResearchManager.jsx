@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useResearch } from '../../context/ResearchContext';
-import { sendAiChatAPI } from '../../services/api';
+import { sendAiChatStrictAPI } from '../../services/api';
 import {
   Search, BookOpen, Bookmark, FileText, Sparkles,
   Share2, Download, Copy, Plus, Filter, CheckCircle2,
@@ -59,8 +59,11 @@ Provide:
 Format cleanly with Markdown headers and bullet points.`;
 
     try {
-      const data = await sendAiChatAPI({ prompt, category: 'Academic Research' });
-      const resultText = data?.response || data?.text || fallbackResearchText(query);
+      const res = await sendAiChatStrictAPI({ prompt, category: 'Academic Research' });
+      const resultText = res?.data?.response || '';
+      if (!resultText) {
+        throw new Error('AI returned an empty research response. Please try again.');
+      }
 
       const newSession = {
         id: 'res-' + Date.now(),
@@ -74,20 +77,9 @@ Format cleanly with Markdown headers and bullet points.`;
 
       setCurrentResult(newSession);
       setSavedSessions(prev => [newSession, ...prev]);
-      showToast('AI Research Synthesis generated & saved! 🔬', 'success');
+      showToast('AI Research Synthesis generated & saved!', 'success');
     } catch (err) {
-      const fallback = {
-        id: 'res-' + Date.now(),
-        topic: query,
-        summary: fallbackResearchText(query),
-        citation: `${query} Research Review (${new Date().getFullYear()}). StudyHub AI Academic Repository.`,
-        category: 'Computer Science',
-        bookmarked: false,
-        createdAt: new Date().toISOString(),
-      };
-      setCurrentResult(fallback);
-      setSavedSessions(prev => [fallback, ...prev]);
-      showToast('Research synthesis completed (offline mode).', 'info');
+      showToast(err?.message || 'Could not generate research synthesis. Please check AI service and try again.', 'error');
     } finally {
       setIsSearching(false);
     }
@@ -302,18 +294,3 @@ Format cleanly with Markdown headers and bullet points.`;
     </div>
   );
 };
-
-function fallbackResearchText(topic) {
-  return `### 🔬 Academic Research Report: "${topic}"
-
-#### 1. Executive Summary & Background
-The field of ${topic} has witnessed rapid developments. Recent empirical studies focus on optimization, scalability, and cross-domain generalization.
-
-#### 2. Key Theoretical Contributions
-- **Framework Architecture**: Standardized design paradigms emphasizing modularity and computational efficiency.
-- **Experimental Validation**: Performance metrics demonstrate statistically significant improvements over classical baseline models.
-
-#### 3. Recommended Future Directions
-- Expand benchmark evaluations across multi-modal datasets.
-- Address computational overhead in resource-constrained environments.`;
-}

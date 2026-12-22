@@ -6,7 +6,7 @@ import {
   updateNoteAPI,
   deleteNoteAPI,
   fetchCoursesAPI,
-  sendAiChatAPI
+  sendAiChatStrictAPI
 } from '../../services/api';
 import {
   Pin, Archive, Trash2, Plus, Search, Clock, Bell, CheckCircle2,
@@ -192,13 +192,18 @@ export const NotesManager = () => {
         ? `Give a clear, structured academic explanation with exam tips for "${name}":\n\n${content}`
         : `Generate 3 practice quiz questions with answers based on "${name}":\n\n${content}`;
 
-    const res = await sendAiChatAPI({ prompt, category: 'Study Notes AI' });
-    setIsAiEnhancing(false);
-    if (res?.response) {
-      setContent((prev) => (prev ? `${prev}\n\n---\n${res.response}` : res.response));
-      showToast('AI enhancement added to your note!', 'success');
-    } else {
-      showToast('AI service unavailable right now.', 'error');
+    try {
+      const res = await sendAiChatStrictAPI({ prompt, category: 'Study Notes AI' });
+      if (res?.data?.response) {
+        setContent((prev) => (prev ? `${prev}\n\n---\n${res.data.response}` : res.data.response));
+        showToast('AI enhancement added to your note!', 'success');
+      } else {
+        showToast('AI returned an empty response.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'AI service unavailable right now.', 'error');
+    } finally {
+      setIsAiEnhancing(false);
     }
   };
 

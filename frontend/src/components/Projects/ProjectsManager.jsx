@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { useResearch } from '../../context/ResearchContext';
 import { GitHubProjects } from './GitHubProjects';
+import { ModalPortal } from '../Common/ModalPortal';
 import {
-  FolderKanban, Plus, Users, Sparkles, X, CheckCircle,
-  Search, Layers, Code2
+  FolderKanban, Plus, Users, Trash2, X, Code2
 } from 'lucide-react';
 
 const DOMAINS = ['All', 'Computer Science', 'Data Structures & Algorithms', 'Artificial Intelligence', 'Cybersecurity', 'Web Development'];
 const STATUSES = ['Draft', 'In Progress', 'Peer Review', 'Published'];
 
 export const ProjectsManager = () => {
-  const { projects, addNewProject, showToast } = useResearch();
+  const { projects, addNewProject, removeProject } = useResearch();
 
   const [activeTab, setActiveTab] = useState('projects'); // 'projects' | 'github'
   const [selectedDomain, setSelectedDomain] = useState('All');
@@ -27,13 +27,13 @@ export const ProjectsManager = () => {
     return true;
   });
 
-  const handleCreateSubmit = (e) => {
+  const handleCreateSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     const collabs = collaboratorsInput.split(',').map(c => c.trim()).filter(Boolean);
 
-    addNewProject({
+    const created = await addNewProject({
       title: title.trim(),
       domain,
       abstract: abstract.trim(),
@@ -42,10 +42,12 @@ export const ProjectsManager = () => {
       collaborators: collabs.length > 0 ? collabs : ['Student']
     });
 
-    setTitle('');
-    setAbstract('');
-    setCollaboratorsInput('');
-    setShowCreateModal(false);
+    if (created) {
+      setTitle('');
+      setAbstract('');
+      setCollaboratorsInput('');
+      setShowCreateModal(false);
+    }
   };
 
   return (
@@ -164,9 +166,19 @@ export const ProjectsManager = () => {
                       >
                         {proj.status}
                       </span>
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-3)', fontWeight: 600 }}>
-                        {proj.domain}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--text-3)', fontWeight: 600 }}>
+                          {proj.domain}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeProject(proj.id)}
+                          title="Delete project"
+                          style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
                     </div>
 
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '0.5rem', lineHeight: 1.3 }}>
@@ -212,6 +224,7 @@ export const ProjectsManager = () => {
 
       {/* New Project Modal */}
       {showCreateModal && (
+        <ModalPortal>
         <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ borderRadius: '24px' }}>
             <div className="modal-header">
@@ -299,6 +312,7 @@ export const ProjectsManager = () => {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

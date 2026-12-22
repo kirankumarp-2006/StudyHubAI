@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useResearch } from '../../context/ResearchContext';
+import { ModalPortal } from '../Common/ModalPortal';
 import { GraduationCap, CheckCircle2, Clock, X } from 'lucide-react';
 
 const STANDARD_OPTIONS = [
@@ -37,6 +38,20 @@ export const OnboardingModal = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!user) return;
+    setCollegeName((prev) => prev || user.collegeName || '');
+    setCourse((prev) => prev || user.course || '');
+    setBranch((prev) => prev || user.branch || '');
+    setStandard((prev) => prev || user.standard || '');
+    setSemester((prev) => prev || user.semester || '');
+    setInterests((prev) => prev || (Array.isArray(user.interests) ? user.interests.join(', ') : ''));
+    setLearningGoals((prev) => prev || user.learningGoals || '');
+    setStudyTime((prev) => prev || user.studyTime || '');
+    setTargetCareer((prev) => prev || user.targetCareer || '');
+    setSkillLevel((prev) => prev || user.skillLevel || '');
+  }, [user]);
+
   // Check 24-hour reminder suppression
   const now = Date.now();
   const lastRemindTime = user?.onboardingRemindLaterTimestamp || 0;
@@ -66,7 +81,7 @@ export const OnboardingModal = () => {
     setIsSubmitting(true);
     const interestsArr = interests.split(',').map(s => s.trim()).filter(Boolean);
 
-    await completeOnboarding({
+    const res = await completeOnboarding({
       collegeName: collegeName.trim(),
       course,
       branch,
@@ -80,7 +95,13 @@ export const OnboardingModal = () => {
     });
 
     setIsSubmitting(false);
-    showToast('Academic profile completed! Welcome to StudyHub AI 🎓', 'success');
+    if (res?.success) {
+      showToast('Academic profile completed! Welcome to StudyHub AI 🎓', 'success');
+    } else {
+      const msg = res?.error || 'Could not save academic profile. Please try again.';
+      setError(msg);
+      showToast(msg, 'error');
+    }
   };
 
   const handleRemindLater = () => {
@@ -90,7 +111,8 @@ export const OnboardingModal = () => {
   };
 
   return (
-    <div className="modal-backdrop" style={{ zIndex: 9999 }} onClick={handleRemindLater}>
+    <ModalPortal>
+      <div className="modal-backdrop" style={{ zIndex: 9999 }} onClick={handleRemindLater}>
       <div className="modal-content" style={{ maxWidth: '640px', borderRadius: '24px', maxHeight: '90vh' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header" style={{ borderBottom: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -245,5 +267,6 @@ export const OnboardingModal = () => {
         </form>
       </div>
     </div>
+    </ModalPortal>
   );
 };

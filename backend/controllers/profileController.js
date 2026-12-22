@@ -70,7 +70,7 @@ export const updateMyProfile = async (req, res) => {
     const b = req.body || {};
 
     const allowedUpdate = {};
-    if (typeof b.name === 'string') allowedUpdate.name = b.name.trim().slice(0, 120);
+    if (typeof b.name === 'string' && b.name.trim()) allowedUpdate.name = b.name.trim().slice(0, 120);
     if (typeof b.phone === 'string') allowedUpdate.phone = b.phone.trim().slice(0, 30);
     if (typeof b.gender === 'string') allowedUpdate.gender = b.gender.trim().slice(0, 20);
     if (typeof b.avatar === 'string') allowedUpdate.avatar = b.avatar.trim();
@@ -101,18 +101,23 @@ export const updateMyProfile = async (req, res) => {
     if (typeof b.onboardingCompleted === 'boolean') allowedUpdate.onboarding_completed = b.onboardingCompleted;
     if (typeof b.onboarding_completed === 'boolean') allowedUpdate.onboarding_completed = b.onboarding_completed;
 
-    // Ensure row exists first
+    // Ensure profile row exists first so partial updates NEVER overwrite custom name/avatar!
+    await ensureProfileExists(req);
+
+    if (Object.keys(allowedUpdate).length === 0) {
+      const { data: current, error: curErr } = await req.supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      if (curErr) return handleSupabaseError(res, curErr, 'Failed to load profile');
+      return res.json({ success: true, message: 'No changes to save.', data: current });
+    }
+
     const { data, error } = await req.supabase
       .from('profiles')
-      .upsert(
-        {
-          id: userId,
-          email: req.user.email || '',
-          name: allowedUpdate.name || req.user.user_metadata?.name || (req.user.email || 'student').split('@')[0],
-          ...allowedUpdate
-        },
-        { onConflict: 'id' }
-      )
+      .update(allowedUpdate)
+      .eq('id', userId)
       .select('*')
       .single();
 
@@ -236,16 +241,8 @@ export const uploadMyAvatar = async (req, res) => {
 
     const { data: updated, error: dbErr } = await req.supabase
       .from('profiles')
-      .upsert(
-        {
-          id: userId,
-          email: req.user.email || '',
-          name: req.user.user_metadata?.name || (req.user.email || 'student').split('@')[0],
-          avatar: avatarUrl,
-          avatar_path: newPath
-        },
-        { onConflict: 'id' }
-      )
+      .update({ avatar: avatarUrl, avatar_path: newPath })
+      .eq('id', userId)
       .select('*')
       .single();
 

@@ -152,7 +152,7 @@ export const CampusHubPage = () => {
                 </div>
                 <h4 style={{ fontSize: '0.98rem', fontWeight: 800 }}>{item.title}</h4>
                 <p style={{ fontSize: '0.76rem', color: 'var(--text-3)', marginTop: '0.2rem' }}>
-                  {item.file_type.toUpperCase()} · {formatBytes(item.file_size_bytes)} · By {item.owner?.name || 'Peer'}
+                  {(item.file_type || 'file').toUpperCase()} · {formatBytes(item.file_size_bytes)} · By {item.owner?.name || 'Peer'}
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.55rem', fontSize: '0.8rem', color: 'var(--warning)', fontWeight: 700 }}>
                   <Star size={14} fill="var(--warning)" /> {item.avgRating || '—'}
