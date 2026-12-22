@@ -5,7 +5,7 @@ import {
   Paperclip, Image as ImageIcon, AlertCircle, FileText, BookOpen,
   Plus, History, Edit2, Trash2, ChevronLeft, CheckCircle2
 } from 'lucide-react';
-import { sendAiChatAPI } from '../../services/api';
+import { sendAiChatStrictAPI } from '../../services/api';
 import { useResearch } from '../../context/ResearchContext';
 
 const QUICK_PROMPTS = [
@@ -433,14 +433,14 @@ export const FloatingAiChat = () => {
           text: m.text,
         }));
 
-      const data = await sendAiChatAPI({
+      const res = await sendAiChatStrictAPI({
         prompt,
         category: 'Study Q&A',
         history,
         documentContext: activeDocumentContext,
       });
 
-      const responseText = data?.response || data?.text || "I couldn't process that. Please try again!";
+      const responseText = res?.data?.response || "I couldn't process that. Please try again!";
       const assistantMsg = {
         id: 'a-' + Date.now(),
         role: 'assistant',
@@ -457,7 +457,7 @@ export const FloatingAiChat = () => {
       const errorMsg = {
         id: 'err-' + Date.now(),
         role: 'assistant',
-        text: '❌ Network error while connecting to AI Assistant. Please try again.',
+        text: `❌ ${err?.message || 'Unable to reach AI service. Please try again.'}`,
         isError: true,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
@@ -476,12 +476,20 @@ export const FloatingAiChat = () => {
   let positionStyle = {};
   if (isExpanded) {
     positionStyle = {
-      top: '5vh', left: '5vw', width: '90vw', height: '90vh', right: 'auto', bottom: 'auto', borderRadius: '24px'
+      top: '4vh', left: '4vw', width: '92vw', height: '92vh', right: 'auto', bottom: 'auto', borderRadius: '24px'
     };
   } else if (position.x !== null) {
-    positionStyle = { left: position.x, top: position.y, right: 'auto', bottom: 'auto', width: '420px', height: isMinimized ? '60px' : '580px' };
+    positionStyle = {
+      left: position.x, top: position.y, right: 'auto', bottom: 'auto',
+      width: 'min(420px, calc(100vw - 1.5rem))',
+      height: isMinimized ? '60px' : 'min(580px, calc(100vh - 2rem))'
+    };
   } else {
-    positionStyle = { right: '1.5rem', bottom: '1.5rem', width: '420px', height: isMinimized ? '60px' : '580px' };
+    positionStyle = {
+      right: '0.75rem', bottom: '0.75rem',
+      width: 'min(420px, calc(100vw - 1.5rem))',
+      height: isMinimized ? '60px' : 'min(580px, calc(100vh - 2rem))'
+    };
   }
 
   return (
