@@ -21,6 +21,7 @@ export const StudentLogin = () => {
 
   const [view, setView] = useState('login');
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorCode, setErrorCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   // Modals
@@ -46,13 +47,14 @@ export const StudentLogin = () => {
   const [showRegPass, setShowRegPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
-  const switchView = (v) => { setView(v); setErrorMsg(''); };
+  const switchView = (v) => { setView(v); setErrorMsg(''); setErrorCode(''); };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    setErrorCode('');
     setIsLoading(true);
-    const result = await login(loginEmail, loginPassword);
+    const result = await login(loginEmail.trim().toLowerCase(), loginPassword);
     setIsLoading(false);
     if (result?.error) { setErrorMsg(result.error); }
     else { navigate('/dashboard', { replace: true }); }
@@ -60,6 +62,7 @@ export const StudentLogin = () => {
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
+    setErrorCode('');
     setIsLoading(true);
     const result = await loginWithGoogle();
     setIsLoading(false);
@@ -69,6 +72,7 @@ export const StudentLogin = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    setErrorCode('');
     const phoneRegex = /^[6-9]\d{9}$/;
     if (!phoneRegex.test(phone.replace(/\s/g, ''))) {
       setErrorMsg('Please enter a valid 10-digit mobile number.');
@@ -83,9 +87,10 @@ export const StudentLogin = () => {
       return;
     }
     setIsLoading(true);
+    const normalizedEmail = regEmail.trim().toLowerCase();
     const result = await register({
       name: fullName,
-      email: regEmail,
+      email: normalizedEmail,
       phone,
       gender,
       password: regPassword,
@@ -94,6 +99,10 @@ export const StudentLogin = () => {
 
     if (result?.error) {
       setErrorMsg(result.error);
+      setErrorCode(result.code || '');
+      if (result.code === 'EMAIL_EXISTS') {
+        setLoginEmail(normalizedEmail);
+      }
     } else {
       setFullName(''); setRegEmail(''); setPhone(''); setGender('Male');
       setRegPassword(''); setConfirmPassword('');
@@ -282,8 +291,27 @@ export const StudentLogin = () => {
 
           {/* Error message */}
           {errorMsg && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '12px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.84rem', color: '#ef4444', fontWeight: 600 }}>
-              {errorMsg}
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '12px', padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.84rem', color: '#ef4444', fontWeight: 600, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <span>{errorMsg}</span>
+              {errorCode === 'EMAIL_EXISTS' && view === 'register' && (
+                <button
+                  type="button"
+                  onClick={() => switchView('login')}
+                  style={{
+                    alignSelf: 'flex-start',
+                    background: 'rgba(239,68,68,0.18)',
+                    border: '1px solid rgba(239,68,68,0.45)',
+                    color: '#fff',
+                    borderRadius: '8px',
+                    padding: '0.32rem 0.75rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Log In Instead
+                </button>
+              )}
             </div>
           )}
 

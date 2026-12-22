@@ -215,16 +215,32 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async ({ name, email, phone, gender, password }) => {
+    if (!supabase) {
+      return { error: 'Supabase client not initialized.' };
+    }
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const isAlreadyRegisteredError = (err) => {
+      const code = String(err?.code || '').toLowerCase();
+      const msg = String(err?.message || '').toLowerCase();
+      return (
+        code === 'user_already_exists' ||
+        code === 'email_exists' ||
+        msg.includes('already registered') ||
+        msg.includes('already exists') ||
+        msg.includes('duplicate')
+      );
+    };
+
     isRegisteringRef.current = true;
     try {
-      const defaultAvatar = getGenderAvatar(gender, email);
-      const { error } = await supabase.auth.signUp({
-        email,
+      const defaultAvatar = getGenderAvatar(gender, normalizedEmail);
+      const { data, error } = await supabase.auth.signUp({
+        email: normalizedEmail,
         password,
         options: {
           data: {
-            name,
-            phone,
+            name: String(name || '').trim(),
+            phone: String(phone || '').trim(),
             gender,
             avatar: defaultAvatar,
             onboardingCompleted: false
@@ -232,7 +248,25 @@ export const AuthProvider = ({ children }) => {
         }
       });
 
-      if (error) return { error: error.message };
+      if (error) {
+        if (isAlreadyRegisteredError(error)) {
+          return {
+            code: 'EMAIL_EXISTS',
+            error: 'An account with this email already exists. Please log in instead.'
+          };
+        }
+        return { error: error.message };
+      }
+
+      // When email confirmation is enabled, Supabase returns a fake user with empty identities[]
+      // instead of an error for existing accounts.
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return {
+          code: 'EMAIL_EXISTS',
+          error: 'An account with this email already exists. Please log in instead.'
+        };
+      }
+
       await supabase.auth.signOut();
       setUser(null);
       setIsAuthenticated(false);
