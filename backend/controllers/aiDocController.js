@@ -31,14 +31,20 @@ async function extractPagesFromBuffer(buffer, fileType, mimeType) {
     const mod = await import('pdf-parse');
     if (mod.PDFParse) {
       const parser = new mod.PDFParse({ data: buffer });
-      const result = await parser.getText();
-      if (Array.isArray(result?.pages) && result.pages.length > 0) {
-        return result.pages
-          .map((p, idx) => ({ page: p.num || idx + 1, text: String(p.text || '').trim() }))
-          .filter((p) => p.text.length > 0);
+      try {
+        const result = await parser.getText();
+        if (Array.isArray(result?.pages) && result.pages.length > 0) {
+          return result.pages
+            .map((p, idx) => ({ page: p.num || idx + 1, text: String(p.text || '').trim() }))
+            .filter((p) => p.text.length > 0);
+        }
+        const raw = String(result?.text || '').trim();
+        return raw ? [{ page: 1, text: raw }] : [];
+      } finally {
+        if (typeof parser.destroy === 'function') {
+          await parser.destroy().catch(() => {});
+        }
       }
-      const raw = String(result?.text || '').trim();
-      return raw ? [{ page: 1, text: raw }] : [];
     }
     if (typeof mod.default === 'function') {
       const parsed = await mod.default(buffer);

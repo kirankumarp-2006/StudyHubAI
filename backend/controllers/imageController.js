@@ -1,8 +1,9 @@
 import crypto from 'crypto';
-import { handleSupabaseError } from '../middleware/authMiddleware.js';
-import { sanitizeFileName } from '../middleware/uploadMiddleware.js';
+import { handleSupabaseError, ensureProfileExists } from '../middleware/authMiddleware.js';
+import { sanitizeFileName, resolveCanonicalMimeType } from '../middleware/uploadMiddleware.js';
 
 const BUCKET_NAME = 'academic-files';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const getImages = async (req, res) => {
   try {
@@ -70,11 +71,14 @@ export const uploadImage = async (req, res) => {
     const fileId = crypto.randomUUID();
     const safeName = sanitizeFileName(req.file.originalname);
     const storagePath = `${userId}/${fileId}/${safeName}`;
+    const mimeType = resolveCanonicalMimeType(req.file.originalname, req.file.mimetype);
+
+    await ensureProfileExists(req);
 
     const { error: uploadErr } = await req.supabase.storage
       .from(BUCKET_NAME)
       .upload(storagePath, req.file.buffer, {
-        contentType: req.file.mimetype,
+        contentType: mimeType,
         upsert: false
       });
 
@@ -91,7 +95,7 @@ export const uploadImage = async (req, res) => {
         subject: req.body.subject || category,
         file_name: req.file.originalname,
         storage_path: storagePath,
-        mime_type: req.file.mimetype,
+        mime_type: mimeType,
         file_type: 'image',
         file_size_bytes: req.file.size,
         visibility: 'private'
@@ -128,6 +132,7 @@ export const uploadImage = async (req, res) => {
 export const toggleFavorite = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!UUID_REGEX.test(id)) return res.status(400).json({ success: false, message: 'Invalid image ID.' });
     const { data: row, error: fetchErr } = await req.supabase
       .from('academic_files')
       .select('id, is_favorite')
@@ -156,6 +161,7 @@ export const toggleFavorite = async (req, res) => {
 export const deleteImage = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!UUID_REGEX.test(id)) return res.status(400).json({ success: false, message: 'Invalid image ID.' });
     const { data: row, error: fetchErr } = await req.supabase
       .from('academic_files')
       .select('id, storage_path')

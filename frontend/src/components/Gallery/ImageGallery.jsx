@@ -4,11 +4,10 @@ import {
   fetchImagesFromAPI,
   uploadImageToAPI,
   toggleFavoriteAPI,
-  deleteImageAPI,
-  sendAiChatAPI
+  deleteImageAPI
 } from '../../services/api';
 import {
-  Upload, Image as ImageIcon, Search, Trash2, Sparkles, X, Eye, Star
+  Upload, Image as ImageIcon, Search, Trash2, X, Eye, Star
 } from 'lucide-react';
 
 const ACADEMIC_CATEGORIES = [
@@ -54,9 +53,15 @@ export const ImageGallery = () => {
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    const extOk = /\.(jpe?g|png|webp)$/i.test(file.name || '');
+    if (!file.type?.startsWith('image/') && !extOk) {
       showToast('Please select a JPG, PNG, or WebP image file.', 'error');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Image must be 10 MB or smaller.', 'error');
       return;
     }
     setSelectedFileObj(file);
@@ -74,34 +79,28 @@ export const ImageGallery = () => {
     setIsUploading(true);
     const titleToUse = newTitle.trim() || selectedFileObj.name;
 
-    let aiAnalysis = '';
     try {
-      const aiRes = await sendAiChatAPI({
-        prompt: `Provide concise study notes and key academic takeaways for a study diagram or whiteboard photo titled "${titleToUse}" in category "${newCategory}".`,
-        category: 'Image OCR'
-      });
-      aiAnalysis = aiRes?.response || '';
-    } catch {
-      aiAnalysis = '';
-    }
+      const fd = new FormData();
+      fd.append('image', selectedFileObj);
+      fd.append('title', titleToUse);
+      fd.append('category', newCategory);
+      fd.append('aiAnalysis', '');
 
-    const fd = new FormData();
-    fd.append('image', selectedFileObj);
-    fd.append('title', titleToUse);
-    fd.append('category', newCategory);
-    fd.append('aiAnalysis', aiAnalysis);
-
-    const created = await uploadImageToAPI(fd);
-    setIsUploading(false);
-    if (created) {
-      setGalleryImages((prev) => [created, ...prev]);
-      showToast('Study image uploaded securely!', 'success');
-      setShowUploadModal(false);
-      setNewTitle('');
-      setPreviewUrl('');
-      setSelectedFileObj(null);
-    } else {
-      showToast('Upload failed. Ensure database migration and storage bucket are configured.', 'error');
+      const created = await uploadImageToAPI(fd);
+      if (created) {
+        setGalleryImages((prev) => [created, ...prev]);
+        showToast('Study image uploaded securely!', 'success');
+        setShowUploadModal(false);
+        setNewTitle('');
+        setPreviewUrl('');
+        setSelectedFileObj(null);
+      } else {
+        showToast('Upload failed. Please try again.', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'Upload failed. Please check file format and server connection.', 'error');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -281,7 +280,7 @@ export const ImageGallery = () => {
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
                 <button type="button" className="btn-secondary" onClick={() => setShowUploadModal(false)}>Cancel</button>
                 <button type="submit" className="pinterest-btn" disabled={isUploading || !selectedFileObj} style={{ borderRadius: '12px' }}>
-                  <Sparkles size={15} /> {isUploading ? 'Uploading…' : 'Upload & Analyze'}
+                  <Upload size={15} /> {isUploading ? 'Uploading…' : 'Upload Image'}
                 </button>
               </div>
             </form>

@@ -191,11 +191,10 @@ export const fetchImagesFromAPI = ({ category, favorites } = {}) =>
     return json.data || [];
   }, null);
 
-export const uploadImageToAPI = (formData) =>
-  safeCall(async () => {
-    const json = await authFetch('/images', { method: 'POST', body: formData });
-    return json.data;
-  }, null);
+export const uploadImageToAPI = async (formData) => {
+  const json = await authFetch('/images', { method: 'POST', body: formData });
+  return json.data;
+};
 
 export const toggleFavoriteAPI = (id) =>
   safeCall(async () => {
@@ -265,11 +264,10 @@ export const fetchDocumentsAPI = () =>
     return json.data;
   }, null);
 
-export const uploadDocumentAPI = (formData) =>
-  safeCall(async () => {
-    const json = await authFetch('/documents/upload', { method: 'POST', body: formData });
-    return json.data;
-  }, null);
+export const uploadDocumentAPI = async (formData) => {
+  const json = await authFetch('/documents/upload', { method: 'POST', body: formData });
+  return json.data;
+};
 
 // Utility: format byte size cleanly
 export const formatBytes = (bytes = 0) => {

@@ -86,9 +86,13 @@ export const DocumentManager = () => {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,.doc,.csv,.png,.jpg,.jpeg"
+          accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md,.zip,.png,.jpg,.jpeg,.webp"
           style={{ display: 'none' }}
-          onChange={(e) => e.target.files && handleFileSelect(e.target.files[0])}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) handleFileSelect(f);
+          }}
         />
       </div>
 
@@ -109,9 +113,9 @@ export const DocumentManager = () => {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  {doc.fileType === 'pdf' ? <FileText size={20} color="#8055F6" /> : (doc.fileType === 'dataset' ? <FileSpreadsheet size={20} color="#10b981" /> : <FileCode size={20} color="#6366f1" />)}
+                  {doc.fileType === 'pdf' ? <FileText size={20} color="#8055F6" /> : (doc.fileType === 'sheet' || doc.fileType === 'dataset' ? <FileSpreadsheet size={20} color="#10b981" /> : <FileCode size={20} color="#6366f1" />)}
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                    {doc.fileType} • {doc.fileSize}
+                    {doc.fileType || 'file'} • {doc.fileSize}
                   </span>
                 </div>
                 <button
@@ -163,7 +167,7 @@ export const DocumentManager = () => {
             <div className="modal-header">
               <div>
                 <span className="category-badge" style={{ marginBottom: '0.3rem', display: 'inline-block' }}>
-                  {activeDocumentPreview.fileType.toUpperCase()} ({activeDocumentPreview.fileSize})
+                  {(activeDocumentPreview.fileType || 'FILE').toUpperCase()} ({activeDocumentPreview.fileSize})
                 </span>
                 <h2 className="modal-title">{activeDocumentPreview.title}</h2>
               </div>

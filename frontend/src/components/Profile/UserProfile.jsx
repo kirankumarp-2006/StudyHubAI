@@ -32,7 +32,9 @@ export const UserProfile = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    const extOk = /\.(jpe?g|png|webp)$/i.test(file.name || '');
+    const mimeOk = !file.type || ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type.toLowerCase());
+    if (!extOk || !mimeOk) {
       showToast('Only JPG, JPEG, PNG, and WebP images are supported.', 'error');
       return;
     }

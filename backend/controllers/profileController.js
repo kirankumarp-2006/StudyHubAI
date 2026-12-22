@@ -1,8 +1,9 @@
 import crypto from 'crypto';
-import { handleSupabaseError } from '../middleware/authMiddleware.js';
+import { handleSupabaseError, ensureProfileExists } from '../middleware/authMiddleware.js';
 import { detectImageMimeFromBytes } from '../middleware/uploadMiddleware.js';
 
 const AVATAR_BUCKET = 'avatars';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * GET /api/profiles/me
@@ -148,6 +149,9 @@ export const discoverStudents = async (req, res) => {
 export const getStudentProfileById = async (req, res) => {
   try {
     const targetId = req.params.id;
+    if (!UUID_REGEX.test(targetId)) {
+      return res.status(400).json({ success: false, message: 'Invalid student profile ID.' });
+    }
     const { data, error } = await req.supabase.rpc('get_student_profile', {
       target_user_id: targetId
     });
@@ -203,6 +207,7 @@ export const uploadMyAvatar = async (req, res) => {
     }
 
     // Read previous avatar_path for safe cleanup AFTER new upload succeeds
+    await ensureProfileExists(req);
     const { data: existingProfile } = await req.supabase
       .from('profiles')
       .select('avatar_path')
@@ -231,8 +236,16 @@ export const uploadMyAvatar = async (req, res) => {
 
     const { data: updated, error: dbErr } = await req.supabase
       .from('profiles')
-      .update({ avatar: avatarUrl, avatar_path: newPath })
-      .eq('id', userId)
+      .upsert(
+        {
+          id: userId,
+          email: req.user.email || '',
+          name: req.user.user_metadata?.name || (req.user.email || 'student').split('@')[0],
+          avatar: avatarUrl,
+          avatar_path: newPath
+        },
+        { onConflict: 'id' }
+      )
       .select('*')
       .single();
 
@@ -267,6 +280,7 @@ export const uploadMyAvatar = async (req, res) => {
 export const removeMyAvatar = async (req, res) => {
   try {
     const userId = req.user.id;
+    await ensureProfileExists(req);
     const { data: existingProfile } = await req.supabase
       .from('profiles')
       .select('avatar_path')
@@ -280,7 +294,7 @@ export const removeMyAvatar = async (req, res) => {
       .update({ avatar: '', avatar_path: '' })
       .eq('id', userId)
       .select('*')
-      .single();
+      .maybeSingle();
 
     if (dbErr) {
       return handleSupabaseError(res, dbErr, 'Failed to remove profile picture.');

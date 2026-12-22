@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { handleSupabaseError } from '../middleware/authMiddleware.js';
-import { sanitizeFileName, inferFileType } from '../middleware/uploadMiddleware.js';
+import { handleSupabaseError, ensureProfileExists } from '../middleware/authMiddleware.js';
+import { sanitizeFileName, inferFileType, resolveCanonicalMimeType } from '../middleware/uploadMiddleware.js';
 
 const BUCKET_NAME = 'academic-files';
 
@@ -37,10 +37,12 @@ export const uploadDocument = async (req, res) => {
     const fileId = crypto.randomUUID();
     const safeName = sanitizeFileName(req.file.originalname);
     const storagePath = `${userId}/${fileId}/${safeName}`;
-    const mimeType = req.file.mimetype || 'application/octet-stream';
+    const mimeType = resolveCanonicalMimeType(req.file.originalname, req.file.mimetype);
     const fileType = inferFileType(req.file.originalname, mimeType);
     const title = (req.body.title || req.file.originalname || 'Uploaded Document').trim().slice(0, 255);
     const summary = (req.body.summary || 'Academic document uploaded securely.').trim().slice(0, 1000);
+
+    await ensureProfileExists(req);
 
     const { error: uploadErr } = await req.supabase.storage
       .from(BUCKET_NAME)

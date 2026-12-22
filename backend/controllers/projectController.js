@@ -45,9 +45,14 @@ export const createProject = async (req, res) => {
   }
 };
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const deleteProject = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!UUID_REGEX.test(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid project ID.' });
+    }
     const { error } = await req.supabase
       .from('projects')
       .delete()

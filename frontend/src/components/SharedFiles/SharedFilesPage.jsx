@@ -535,6 +535,7 @@ export const SharedFilesPage = () => {
                   style={{ display: 'none' }}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
+                    e.target.value = '';
                     if (f) {
                       setUploadFile(f);
                       if (!uploadTitle) setUploadTitle(f.name.replace(/\.[^.]+$/, ''));

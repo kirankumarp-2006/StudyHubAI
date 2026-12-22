@@ -122,14 +122,19 @@ export const ResearchProvider = ({ children }) => {
   };
 
   const uploadNewDocument = async (formData) => {
-    const created = await uploadDocumentAPI(formData);
-    if (!created) {
-      showToast('Document upload failed. Please check file type and backend connection.', 'error');
+    try {
+      const created = await uploadDocumentAPI(formData);
+      if (!created) {
+        showToast('Document upload failed. Please try again.', 'error');
+        return null;
+      }
+      setDocuments((prev) => [created, ...prev]);
+      showToast('Document uploaded securely!', 'success');
+      return created;
+    } catch (err) {
+      showToast(err.message || 'Document upload failed. Please check file type and backend connection.', 'error');
       return null;
     }
-    setDocuments((prev) => [created, ...prev]);
-    showToast('Document uploaded securely!', 'success');
-    return created;
   };
 
   const saveAiChat = (entry) => {

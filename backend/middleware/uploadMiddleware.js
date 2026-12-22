@@ -3,17 +3,69 @@ import path from 'path';
 
 const storage = multer.memoryStorage();
 
-// Strict image filter for Gallery uploads
+const badUploadError = (message) => {
+  const err = new Error(message);
+  err.status = 400;
+  return err;
+};
+
+// Map extensions to canonical MIME types accepted by Supabase Storage buckets
+const EXT_TO_CANONICAL_MIME = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.csv': 'text/csv',
+  '.txt': 'text/plain',
+  '.md': 'text/markdown',
+  '.zip': 'application/zip',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp'
+};
+
+const MIME_ALIASES = {
+  'image/jpg': 'image/jpeg',
+  'application/x-zip-compressed': 'application/zip',
+  'application/x-zip': 'application/zip',
+  'text/x-markdown': 'text/markdown',
+  'application/csv': 'text/csv',
+  'application/x-csv': 'text/csv',
+  'text/comma-separated-values': 'text/csv',
+  'application/vnd.msexcel': 'application/vnd.ms-excel'
+};
+
+/**
+ * Resolve a canonical MIME type accepted by Supabase Storage even when
+ * Windows/mobile browsers send aliases or application/octet-stream.
+ */
+export const resolveCanonicalMimeType = (fileName = '', rawMime = '') => {
+  const ext = path.extname(fileName).toLowerCase();
+  const normalized = String(rawMime || '').trim().toLowerCase().split(';')[0];
+  if (MIME_ALIASES[normalized]) return MIME_ALIASES[normalized];
+  if (!normalized || normalized === 'application/octet-stream') {
+    return EXT_TO_CANONICAL_MIME[ext] || 'application/octet-stream';
+  }
+  return EXT_TO_CANONICAL_MIME[ext] && !Object.values(EXT_TO_CANONICAL_MIME).includes(normalized)
+    ? EXT_TO_CANONICAL_MIME[ext]
+    : normalized;
+};
+
+// Strict image filter for Gallery & Avatar uploads (allows mobile empty/jpg alias MIME when ext is valid)
 const imageFileFilter = (req, file, cb) => {
   const allowedExt = /\.(jpe?g|png|webp)$/i;
-  const allowedMime = /^image\/(jpeg|jpg|png|webp)$/i;
-  const extOk = allowedExt.test(path.extname(file.originalname));
-  const mimeOk = allowedMime.test(file.mimetype);
+  const allowedMime = /^(image\/(jpeg|jpg|png|webp)|application\/octet-stream|)$/i;
+  const extOk = allowedExt.test(path.extname(file.originalname || ''));
+  const mimeOk = allowedMime.test(String(file.mimetype || '').trim().toLowerCase());
 
   if (extOk && mimeOk) {
     return cb(null, true);
   }
-  return cb(new Error('Only JPG, JPEG, PNG, and WebP images are allowed.'));
+  return cb(badUploadError('Only JPG, JPEG, PNG, and WebP images are allowed.'));
 };
 
 // Broad academic document filter for secure file sharing & document manager
@@ -26,27 +78,36 @@ const ALLOWED_ACADEMIC_MIMES = new Set([
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.msexcel',
   'text/plain',
   'text/csv',
+  'text/comma-separated-values',
+  'application/csv',
+  'application/x-csv',
   'text/markdown',
+  'text/x-markdown',
   'application/zip',
   'application/x-zip-compressed',
+  'application/x-zip',
   'image/jpeg',
+  'image/jpg',
   'image/png',
   'image/webp'
 ]);
 
 const academicFileFilter = (req, file, cb) => {
-  const extOk = ALLOWED_ACADEMIC_EXT.test(path.extname(file.originalname));
+  const extOk = ALLOWED_ACADEMIC_EXT.test(path.extname(file.originalname || ''));
+  const rawMime = String(file.mimetype || '').trim().toLowerCase();
   const mimeOk =
-    ALLOWED_ACADEMIC_MIMES.has(file.mimetype) ||
-    file.mimetype === 'application/octet-stream'; // some OSes send octet-stream for .md/.csv
+    ALLOWED_ACADEMIC_MIMES.has(rawMime) ||
+    rawMime === 'application/octet-stream' ||
+    rawMime === '';
 
   if (extOk && mimeOk) {
     return cb(null, true);
   }
   return cb(
-    new Error(
+    badUploadError(
       'Unsupported file type. Allowed: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, CSV, TXT, MD, ZIP, JPG, PNG, WebP.'
     )
   );

@@ -1,5 +1,5 @@
 import { generateWithFallback } from '../config/gemini.js';
-import { handleSupabaseError } from '../middleware/authMiddleware.js';
+import { handleSupabaseError, ensureProfileExists } from '../middleware/authMiddleware.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -104,6 +104,7 @@ export const createRoom = async (req, res) => {
     if (!b.title || !b.title.trim()) {
       return res.status(400).json({ success: false, message: 'Room title is required.' });
     }
+    await ensureProfileExists(req);
     const durationMin = Math.max(5, Math.min(120, Number(b.timer_minutes) || 25));
     const { data: room, error } = await req.supabase
       .from('study_rooms')
@@ -123,12 +124,13 @@ export const createRoom = async (req, res) => {
     if (error) return handleSupabaseError(res, error, 'Failed to create study room');
 
     // Add host as active member
-    await req.supabase.from('study_room_members').insert({
+    const { error: hostMemErr } = await req.supabase.from('study_room_members').insert({
       room_id: room.id,
       user_id: req.user.id,
       role: 'host',
       status: 'active'
     });
+    if (hostMemErr) console.warn('Host room membership insert warning:', hostMemErr.message);
 
     // Optional initial invited friends (fixed: avoid unsafe .catch() on PostgrestBuilder)
     const invitedIds = Array.isArray(b.invited_friend_ids)
@@ -298,6 +300,7 @@ export const createRoadmap = async (req, res) => {
     if (!b.title || !b.title.trim()) {
       return res.status(400).json({ success: false, message: 'Skill roadmap title is required.' });
     }
+    await ensureProfileExists(req);
     const { data: roadmap, error } = await req.supabase
       .from('skill_roadmaps')
       .insert({
@@ -322,7 +325,8 @@ export const createRoadmap = async (req, res) => {
         }))
         .filter((r) => r.title);
       if (rows.length > 0) {
-        await req.supabase.from('skill_topics').insert(rows);
+        const { error: topicErr } = await req.supabase.from('skill_topics').insert(rows);
+        if (topicErr) console.warn('Roadmap topics insert warning:', topicErr.message);
       }
     }
 
@@ -588,6 +592,8 @@ export const getCampusHubResources = async (req, res) => {
     ]);
 
     if (filesRes.error) return handleSupabaseError(res, filesRes.error);
+    if (bookmarksRes.error) return handleSupabaseError(res, bookmarksRes.error);
+    if (reviewsRes.error) return handleSupabaseError(res, reviewsRes.error);
     const bookmarkSet = new Set((bookmarksRes.data || []).map((b) => b.file_id));
 
     const reviewsByFile = {};
@@ -636,15 +642,19 @@ export const getCampusHubResources = async (req, res) => {
 export const toggleResourceBookmark = async (req, res) => {
   try {
     const { fileId } = req.params;
-    const { data: existing } = await req.supabase
+    if (!UUID_REGEX.test(fileId)) return res.status(400).json({ success: false, message: 'Invalid file ID.' });
+    const { data: existing, error: fetchErr } = await req.supabase
       .from('resource_bookmarks')
       .select('id')
       .eq('user_id', req.user.id)
       .eq('file_id', fileId)
       .maybeSingle();
 
+    if (fetchErr) return handleSupabaseError(res, fetchErr);
+
     if (existing) {
-      await req.supabase.from('resource_bookmarks').delete().eq('id', existing.id);
+      const { error: delErr } = await req.supabase.from('resource_bookmarks').delete().eq('id', existing.id);
+      if (delErr) return handleSupabaseError(res, delErr);
       return res.json({ success: true, bookmarked: false });
     }
     const { error } = await req.supabase

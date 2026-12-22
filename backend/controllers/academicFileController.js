@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { handleSupabaseError } from '../middleware/authMiddleware.js';
-import { sanitizeFileName, inferFileType } from '../middleware/uploadMiddleware.js';
+import { handleSupabaseError, ensureProfileExists } from '../middleware/authMiddleware.js';
+import { sanitizeFileName, inferFileType, resolveCanonicalMimeType } from '../middleware/uploadMiddleware.js';
 
 const BUCKET_NAME = 'academic-files';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,8 +44,11 @@ export const uploadAcademicFile = async (req, res) => {
     const fileId = crypto.randomUUID();
     const safeName = sanitizeFileName(req.file.originalname);
     const storagePath = `${userId}/${fileId}/${safeName}`;
-    const mimeType = req.file.mimetype || 'application/octet-stream';
+    const mimeType = resolveCanonicalMimeType(req.file.originalname, req.file.mimetype);
     const fileType = inferFileType(req.file.originalname, mimeType);
+
+    // Ensure profile row exists so FK academic_files.owner_id & XP trigger never fail
+    await ensureProfileExists(req);
 
     // 1. Upload binary to PRIVATE bucket (Storage RLS verifies prefix === auth.uid())
     const { error: uploadErr } = await req.supabase.storage
