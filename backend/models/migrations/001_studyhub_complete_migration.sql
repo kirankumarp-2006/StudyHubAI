@@ -1238,7 +1238,12 @@ CREATE POLICY "notifications_delete_own" ON public.notifications
     FOR DELETE TO authenticated
     USING (user_id = auth.uid());
 
--- Legacy tables RLS (strict per-user isolation)
+-- Legacy tables RLS (strict per-user isolation; safely ensures user_id/owner_id columns exist first)
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.documents ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.ai_chats ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.images ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "projects_all_own" ON public.projects;
 CREATE POLICY "projects_all_own" ON public.projects

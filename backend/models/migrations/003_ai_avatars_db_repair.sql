@@ -167,6 +167,12 @@ CREATE POLICY "avatars_owner_delete" ON storage.objects
         AND (storage.foldername(name))[1] = auth.uid()::text
     );
 
+-- Ensure legacy tables have user_id before indexing
+ALTER TABLE public.ai_chats ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.images ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.documents ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+
 -- ────────────────────────────────────────────────────────────────────────────
 -- 6. DATABASE PERFORMANCE INDEXES (Audit additions)
 -- ────────────────────────────────────────────────────────────────────────────
