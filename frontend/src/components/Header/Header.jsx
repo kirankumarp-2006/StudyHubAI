@@ -1,120 +1,124 @@
 import React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useResearch } from '../../context/ResearchContext';
 import { useAuth } from '../../context/AuthContext';
-import { Search, Sun, Moon, Sparkles, User, X, LogOut } from 'lucide-react';
+import { NotificationCenter } from '../Notifications/NotificationCenter';
+import { UserAvatar } from '../Common/UserAvatar';
+import { Search, Sun, Moon, User, X, LogOut, Menu } from 'lucide-react';
 
-export const Header = () => {
-  const { 
-    activeTab, 
-    setActiveTab, 
-    searchQuery, 
-    setSearchQuery, 
-    theme, 
-    toggleTheme 
-  } = useResearch();
+const SECTION_TITLES = {
+  '/dashboard': 'Dashboard',
+  '/courses': 'My Courses',
+  '/projects': 'Projects & GitHub',
+  '/study-planner': 'Study Planner & Exams',
+  '/studyplanner': 'Study Planner & Exams',
+  '/exam-prep': 'Smart Exam Preparation',
+  '/notes': 'Notes & Favourites',
+  '/gallery': 'Study Gallery',
+  '/study-gallery': 'Study Gallery',
+  '/studyverse': 'StudyVerse Gamification',
+  '/study-rooms': 'Virtual Study Rooms',
+  '/roadmap': 'Skill Roadmap',
+  '/ai-docs': 'AI Document Assistant',
+  '/campus-hub': 'Campus Resource Hub',
+  '/friends': 'Friends & Connections',
+  '/shared-files': 'Shared Academic Files',
+  '/assistant': 'AI Tutor Chat',
+  '/ai-assistant': 'AI Tutor Chat',
+  '/research': 'Academic Research',
+  '/documents': 'Documents & PDFs',
+  '/gitconnect': 'GitConnect',
+  '/profile': 'My Profile',
+  '/settings': 'Settings',
+  '/help': 'Help & Support'
+};
+
+export const Header = ({ toggleSidebar }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { searchQuery, setSearchQuery, theme, toggleTheme } = useResearch();
   const { user, logout } = useAuth();
 
-  const SECTION_TITLES = {
-    dashboard: 'Dashboard Overview',
-    projects: 'Study & Research Projects',
-    documents: 'PDF Notes & Reader',
-    'ai-assistant': 'Gemini AI Study Tutor',
-    profile: 'Student Profile',
-    settings: 'System Settings',
-    gallery: 'Visual Image Gallery'
+  const sectionTitle = location.pathname.startsWith('/students/')
+    ? 'Student Profile'
+    : SECTION_TITLES[location.pathname] || 'StudyHub AI';
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
   };
 
   return (
-    <header className="navbar glass-panel" style={{ borderRadius: '20px', marginBottom: '1.5rem' }}>
-      <div>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
-          {SECTION_TITLES[activeTab] || 'Student Summary Portal'}
-        </h2>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          Automated study summaries, PDF reader & Gemini AI tutor
-        </p>
+    <header className="navbar glass-panel" style={{ borderRadius: '20px', marginBottom: '1.25rem', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={toggleSidebar}
+          title="Toggle Sidebar"
+          aria-label="Toggle Sidebar"
+          style={{ flexShrink: 0 }}
+        >
+          <Menu size={20} />
+        </button>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {sectionTitle}
+          </h2>
+          <p className="header-subtitle" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+            Organize studies, connect with peers & share files securely
+          </p>
+        </div>
       </div>
 
-      <div className="search-bar" style={{ maxWidth: '380px' }}>
-        <Search className="search-icon" size={17} />
+      <div className="search-bar header-search-bar" style={{ maxWidth: '340px' }}>
+        <Search className="search-icon" size={16} />
         <input
           type="search"
           className="search-input"
-          placeholder="Search notes, PDFs, or ask AI..."
+          placeholder="Search notes, courses, peers..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          style={{ padding: '0.62rem 1rem 0.62rem 2.6rem', fontSize: '0.86rem' }}
         />
         {searchQuery && (
-          <button className="clear-search" onClick={() => setSearchQuery('')}>
-            <X size={16} />
+          <button type="button" className="clear-search" onClick={() => setSearchQuery('')}>
+            <X size={15} />
           </button>
         )}
       </div>
 
-      <div className="nav-actions">
-        {/* Gemini AI Status Badge */}
-        <div 
-          onClick={() => setActiveTab('ai-assistant')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            padding: '0.45rem 0.85rem',
-            borderRadius: '99px',
-            background: 'rgba(230, 0, 35, 0.1)',
-            border: '1px solid rgba(230, 0, 35, 0.3)',
-            color: '#ff4d6d',
-            fontSize: '0.8rem',
-            fontWeight: 700,
-            cursor: 'pointer'
-          }}
-          title="Click to launch Gemini AI Tutor"
-        >
-          <Sparkles size={14} color="#e60023" />
-          <span>Gemini AI Tutor Active</span>
-        </div>
+      <div className="nav-actions" style={{ gap: '0.5rem', flexShrink: 0 }}>
+        <NotificationCenter />
 
-        <button 
-          className="icon-btn" 
+        <button
+          type="button"
+          className="icon-btn"
           onClick={toggleTheme}
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+          aria-label="Toggle theme"
         >
-          {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
-        <button 
-          className="icon-btn" 
-          onClick={() => setActiveTab('profile')}
-          title={user ? `Logged in as ${user.name}` : 'User Profile'}
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => navigate('/profile')}
+          title={user ? `Profile (${user.name})` : 'User Profile'}
+          style={{ overflow: 'hidden', padding: 0, border: 'none', background: 'transparent' }}
         >
-          {user && user.avatar ? (
-            <img src={user.avatar} alt="User" style={{ width: '100%', height: '100%', borderRadius: '50%' }} />
-          ) : (
-            <User size={19} />
-          )}
+          <UserAvatar src={user?.avatar} name={user?.name || 'Student'} size={38} border="2px solid var(--violet)" />
         </button>
 
-        {/* Prominent Log Out Button */}
-        <button 
-          onClick={logout}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            padding: '0.45rem 0.9rem',
-            borderRadius: '99px',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            color: '#ef4444',
-            fontSize: '0.85rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-          title="Log Out of Student Portal"
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="header-logout-btn"
+          title="Log Out"
         >
-          <LogOut size={16} />
-          <span>Log Out</span>
+          <LogOut size={15} />
+          <span className="header-logout-label">Log Out</span>
         </button>
       </div>
     </header>

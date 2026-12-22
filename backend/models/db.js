@@ -12,124 +12,25 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Initial Seed Data for Research Management System
-const INITIAL_RMS_DATA = {
-  projects: [
-    {
-      id: "proj-101",
-      title: "Quantum Neural Architectures for Multimodal Vision",
-      domain: "Artificial Intelligence",
-      abstract: "Investigating hybrid quantum-classical neural networks to enhance high-dimensional feature extraction in autonomous perception.",
-      status: "In Progress",
-      progress: 68,
-      collaborators: ["Dr. Aris Thorne", "Sarah Lin, Ph.D.", "Prof. Chen"],
-      ownerId: "usr-1",
-      createdAt: "2026-07-20T10:00:00Z"
-    },
-    {
-      id: "proj-102",
-      title: "Autonomous Deep Sea Biodiversity Genome Mapping",
-      domain: "Bioinformatics",
-      abstract: "Deploying autonomous underwater vehicles with real-time DNA sequencing to map uncharacterized abyssal organisms.",
-      status: "Peer Review",
-      progress: 92,
-      collaborators: ["Oceanographic Lab A", "Elena Rostova"],
-      ownerId: "usr-1",
-      createdAt: "2026-07-22T14:30:00Z"
-    },
-    {
-      id: "proj-103",
-      title: "Scalable Perovskite Solar Cell Degradation Kinetics",
-      domain: "Materials Science",
-      abstract: "Analyzing moisture and thermal degradation pathways in large-area tandem perovskite-silicon photovoltaics.",
-      status: "Published",
-      progress: 100,
-      collaborators: ["Energy Materials Group"],
-      ownerId: "usr-1",
-      createdAt: "2026-07-15T09:15:00Z"
-    },
-    {
-      id: "proj-104",
-      title: "Zero-Knowledge Proof Protocols for Distributed Medical Records",
-      domain: "Cybersecurity",
-      abstract: "Designing zk-SNARK based cryptographic verification for decentralized patient health record access without privacy leaks.",
-      status: "Draft",
-      progress: 35,
-      collaborators: ["Crypto Privacy Lab"],
-      ownerId: "usr-1",
-      createdAt: "2026-07-28T16:00:00Z"
-    }
-  ],
-  documents: [
-    {
-      id: "doc-1",
-      projectId: "proj-101",
-      title: "Quantum_Neural_Architectures_Preprint_v2.pdf",
-      fileUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
-      fileType: "pdf",
-      fileSize: "3.4 MB",
-      summary: "This paper proposes a 16-qubit parameterized quantum circuit coupled with a ResNet backbone, achieving a 14% accuracy gain on noisy visual datasets.",
-      extractedText: "Abstract: We present Quantum-ResNet (QRN), a novel architecture combining variational quantum circuits with deep convolutional layers...",
-      uploader: "Elena Rostova",
-      createdAt: "2026-07-25T11:20:00Z"
-    },
-    {
-      id: "doc-2",
-      projectId: "proj-102",
-      title: "Abyssal_DNA_Sequencing_Field_Notes_2026.docx",
-      fileUrl: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=1200&q=80",
-      fileType: "docx",
-      fileSize: "1.8 MB",
-      summary: "Comprehensive expedition logs recording genomic samples collected at Mariana Trench depth of 8,400 meters.",
-      extractedText: "Expedition Log: Sample #409 retrieved near hydrothermal vent exhibited novel enzyme thermal stability up to 115°C...",
-      uploader: "Dr. Aris Thorne",
-      createdAt: "2026-07-27T08:45:00Z"
-    },
-    {
-      id: "doc-3",
-      projectId: "proj-103",
-      title: "Perovskite_Thermal_Stability_Data.csv",
-      fileUrl: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80",
-      fileType: "dataset",
-      fileSize: "12.5 MB",
-      summary: "Time-series degradation metrics over 2,000 hours of continuous AM1.5G solar illumination.",
-      extractedText: "Time(hrs),Efficiency(%),Temperature(C),Humidity(%)\n0,24.2,65,50\n500,23.8,65,50...",
-      uploader: "Energy Materials Group",
-      createdAt: "2026-07-29T15:10:00Z"
-    }
-  ],
-  aiChats: [
-    {
-      id: "chat-1",
-      prompt: "Can you summarize the primary research gap in quantum neural vision processing?",
-      response: "The primary research gap lies in the barren plateau phenomenon during variational quantum circuit training and high decoherence rates when encoding high-resolution classical pixel data into quantum state spaces.",
-      category: "Literature Review",
-      createdAt: "2026-07-30T10:00:00Z"
-    }
-  ],
-  user: {
-    id: "usr-1",
-    name: "Dr. Elena Rostova",
-    email: "elena.rostova@inst-science.org",
-    title: "Senior AI & Quantum Research Scientist",
-    institution: "Institute for Advanced Research & Technology",
-    bio: "Pioneering research at the intersection of quantum computing, deep neural vision systems, and autonomous scientific discovery.",
-    researchInterests: ["Quantum Machine Learning", "Computer Vision", "Neuro-symbolic AI", "Bioinformatics"],
-    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ElenaRostova"
-  }
+// Minimal initial store — no seed data (new users start with empty dashboards)
+const EMPTY_STORE = {
+  projects: [],
+  documents: [],
+  images: [],
+  aiChats: []
 };
 
 function loadStore() {
   if (!fs.existsSync(RMS_DATA_FILE)) {
-    saveStore(INITIAL_RMS_DATA);
-    return INITIAL_RMS_DATA;
+    saveStore(EMPTY_STORE);
+    return EMPTY_STORE;
   }
   try {
     const raw = fs.readFileSync(RMS_DATA_FILE, 'utf-8');
     return JSON.parse(raw);
   } catch (e) {
-    saveStore(INITIAL_RMS_DATA);
-    return INITIAL_RMS_DATA;
+    saveStore(EMPTY_STORE);
+    return EMPTY_STORE;
   }
 }
 
@@ -138,90 +39,197 @@ function saveStore(data) {
 }
 
 export const DB = {
-  // Projects
-  async getProjects() {
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.from('projects').select('*');
-        if (!error && data && data.length > 0) return data;
-      } catch (e) {}
+  // ─── Images ──────────────────────────────────────────────────────────────────
+  async getImages({ category, search, sort, userId } = {}) {
+    let images = loadStore().images || [];
+
+    // Filter by user if provided
+    if (userId) {
+      images = images.filter(img => img.userId === userId);
     }
-    return loadStore().projects;
+
+    if (category && category !== 'All') {
+      images = images.filter(img => img.category === category);
+    }
+
+    if (search) {
+      const q = search.toLowerCase();
+      images = images.filter(img => img.title.toLowerCase().includes(q));
+    }
+
+    return images;
   },
 
-  async addProject(projectData) {
-    const newProj = {
-      id: "proj-" + Date.now(),
-      title: projectData.title,
-      domain: projectData.domain || "General Science",
-      abstract: projectData.abstract || "",
-      status: projectData.status || "Draft",
-      progress: projectData.progress || 0,
-      collaborators: projectData.collaborators || [],
-      ownerId: "usr-1",
+  async addImage(imageData, userId) {
+    const image = {
+      id: 'img-' + Date.now(),
+      ...imageData,
+      userId: userId || null,
+      likes: 0,
+      liked: false,
+      favorite: false,
+      comments: [],
       createdAt: new Date().toISOString()
     };
 
-    if (supabase) {
+    const store = loadStore();
+    if (!store.images) store.images = [];
+    store.images.unshift(image);
+    saveStore(store);
+    return image;
+  },
+
+  // ─── Projects ────────────────────────────────────────────────────────────────
+  async getProjects(userId) {
+    if (supabase && userId) {
+      try {
+        const { data, error } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('owner_id', userId);
+        if (!error && data) return data;
+      } catch (e) {
+        console.warn('Supabase getProjects error:', e.message);
+      }
+    }
+
+    // JSON fallback — filter by ownerId
+    const projects = loadStore().projects || [];
+    return userId ? projects.filter(p => p.ownerId === userId) : [];
+  },
+
+  async addProject(projectData, userId) {
+    const newProj = {
+      id: 'proj-' + Date.now(),
+      title: projectData.title,
+      domain: projectData.domain || 'General Science',
+      abstract: projectData.abstract || '',
+      status: projectData.status || 'Draft',
+      progress: projectData.progress || 0,
+      collaborators: projectData.collaborators || [],
+      ownerId: userId || null,
+      owner_id: userId || null, // Supabase column name
+      createdAt: new Date().toISOString()
+    };
+
+    if (supabase && userId) {
       try {
         await supabase.from('projects').insert([newProj]);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Supabase addProject error:', e.message);
+      }
     }
 
     const store = loadStore();
+    if (!store.projects) store.projects = [];
     store.projects.unshift(newProj);
     saveStore(store);
     return newProj;
   },
 
-  // Documents
-  async getDocuments() {
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.from('documents').select('*');
-        if (!error && data && data.length > 0) return data;
-      } catch (e) {}
-    }
-    return loadStore().documents;
+  // ─── Image Interactions ───────────────────────────────────────────────────────
+  async toggleLike(id) {
+    const store = loadStore();
+    const image = store.images.find(img => img.id === id);
+    if (!image) return null;
+    image.liked = !image.liked;
+    image.likes += image.liked ? 1 : -1;
+    saveStore(store);
+    return image;
   },
 
-  async addDocument(docData) {
+  async toggleFavorite(id) {
+    const store = loadStore();
+    const image = store.images.find(img => img.id === id);
+    if (!image) return null;
+    image.favorite = !image.favorite;
+    saveStore(store);
+    return image;
+  },
+
+  async addComment(id, commentData) {
+    const store = loadStore();
+    const image = store.images.find(img => img.id === id);
+    if (!image) return null;
+    image.comments.push({
+      id: Date.now().toString(),
+      author: commentData.author || 'Anonymous',
+      text: commentData.text,
+      createdAt: new Date().toISOString()
+    });
+    saveStore(store);
+    return image.comments.at(-1);
+  },
+
+  async deleteImage(id) {
+    const store = loadStore();
+    store.images = store.images.filter(img => img.id !== id);
+    saveStore(store);
+  },
+
+  // ─── Documents ───────────────────────────────────────────────────────────────
+  async getDocuments(userId) {
+    if (supabase && userId) {
+      try {
+        const { data, error } = await supabase
+          .from('documents')
+          .select('*')
+          .eq('user_id', userId);
+        if (!error && data) return data;
+      } catch (e) {
+        console.warn('Supabase getDocuments error:', e.message);
+      }
+    }
+
+    // JSON fallback — filter by userId
+    const documents = loadStore().documents || [];
+    return userId ? documents.filter(d => d.userId === userId) : [];
+  },
+
+  async addDocument(docData, userId) {
     const newDoc = {
-      id: "doc-" + Date.now(),
+      id: 'doc-' + Date.now(),
       projectId: docData.projectId || null,
       title: docData.title,
       fileUrl: docData.fileUrl,
-      fileType: docData.fileType || "pdf",
-      fileSize: docData.fileSize || "1.2 MB",
-      summary: docData.summary || "",
-      extractedText: docData.extractedText || "",
-      uploader: docData.uploader || "Researcher",
+      fileType: docData.fileType || 'pdf',
+      fileSize: docData.fileSize || '1.2 MB',
+      summary: docData.summary || '',
+      extractedText: docData.extractedText || '',
+      uploader: docData.uploader || 'Researcher',
+      userId: userId || null,
+      user_id: userId || null, // Supabase column name
       createdAt: new Date().toISOString()
     };
 
-    if (supabase) {
+    if (supabase && userId) {
       try {
         await supabase.from('documents').insert([newDoc]);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Supabase addDocument error:', e.message);
+      }
     }
 
     const store = loadStore();
+    if (!store.documents) store.documents = [];
     store.documents.unshift(newDoc);
     saveStore(store);
     return newDoc;
   },
 
-  // AI Chats
-  async getAiChats() {
-    return loadStore().aiChats;
+  // ─── AI Chats ─────────────────────────────────────────────────────────────────
+  async getAiChats(userId) {
+    const chats = loadStore().aiChats || [];
+    return userId ? chats.filter(c => c.userId === userId) : [];
   },
 
-  async addAiChat(prompt, response, category = "Q&A") {
+  async addAiChat(prompt, response, category = 'Q&A', userId = null) {
     const chat = {
-      id: "chat-" + Date.now(),
+      id: 'chat-' + Date.now(),
       prompt,
       response,
       category,
+      userId,
       createdAt: new Date().toISOString()
     };
 
@@ -232,9 +240,9 @@ export const DB = {
     return chat;
   },
 
-  // User Profile
+  // ─── User Profile ─────────────────────────────────────────────────────────────
   async getUser() {
-    return loadStore().user;
+    return loadStore().user || null;
   },
 
   async updateUser(userData) {

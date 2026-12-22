@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useResearch } from '../../context/ResearchContext';
+import { getSignedFileAccessAPI } from '../../services/api';
 import { 
   FileText, 
   Upload, 
@@ -9,10 +11,11 @@ import {
   Download, 
   FileCode, 
   FileSpreadsheet, 
-  FileCheck 
+  Share2
 } from 'lucide-react';
 
 export const DocumentManager = () => {
+  const navigate = useNavigate();
   const { 
     documents, 
     uploadNewDocument, 
@@ -27,24 +30,19 @@ export const DocumentManager = () => {
 
   const handleFileSelect = (file) => {
     if (!file) return;
-
     const formData = new FormData();
     formData.append('file', file);
     formData.append('title', file.name);
+    uploadNewDocument(formData);
+  };
 
-    const fallbackDoc = {
-      id: "doc-" + Date.now(),
-      title: file.name,
-      fileUrl: URL.createObjectURL(file),
-      fileType: file.name.split('.').pop() || 'pdf',
-      fileSize: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-      summary: 'Research manuscript uploaded for analysis.',
-      extractedText: `Document: ${file.name}\nAbstract: Empirical study discussing experimental setup, model architectures, and validation metrics.`,
-      uploader: 'You',
-      createdAt: new Date().toISOString()
-    };
-
-    uploadNewDocument(formData, fallbackDoc);
+  const handleDownloadDoc = async (docId) => {
+    try {
+      const res = await getSignedFileAccessAPI(docId, true);
+      window.open(res.data.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      showToast(err.message || 'Could not download document.', 'error');
+    }
   };
 
   const handleDrag = (e) => {
@@ -111,7 +109,7 @@ export const DocumentManager = () => {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  {doc.fileType === 'pdf' ? <FileText size={20} color="#e60023" /> : (doc.fileType === 'dataset' ? <FileSpreadsheet size={20} color="#10b981" /> : <FileCode size={20} color="#6366f1" />)}
+                  {doc.fileType === 'pdf' ? <FileText size={20} color="#8055F6" /> : (doc.fileType === 'dataset' ? <FileSpreadsheet size={20} color="#10b981" /> : <FileCode size={20} color="#6366f1" />)}
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
                     {doc.fileType} • {doc.fileSize}
                   </span>
@@ -178,16 +176,16 @@ export const DocumentManager = () => {
               {/* Executive AI Summary Box */}
               <div 
                 style={{ 
-                  background: 'rgba(230, 0, 35, 0.08)', 
-                  border: '1px solid rgba(230, 0, 35, 0.25)', 
+                  background: 'rgba(128, 85, 246, 0.08)', 
+                  border: '1px solid rgba(128, 85, 246, 0.25)', 
                   padding: '1.25rem', 
                   borderRadius: '16px' 
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#ff4d6d', marginBottom: '0.5rem' }}>
-                  <Sparkles size={16} /> Gemini AI Executive Summary
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#25C8F5', marginBottom: '0.5rem' }}>
+                  <Sparkles size={16} /> AI Executive Summary
                 </div>
-                <div style={{ fontSize: '0.88rem', color: 'var(--text-primary)', lineHeight: 1.6, whitespace: 'pre-line' }}>
+                <div style={{ fontSize: '0.88rem', color: 'var(--text-primary)', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
                   {activeDocumentPreview.summary}
                 </div>
               </div>
@@ -212,13 +210,27 @@ export const DocumentManager = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => navigate('/shared-files?tab=shared-by-me')}
+                >
+                  <Share2 size={15} /> Manage Sharing
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleDownloadDoc(activeDocumentPreview.id)}
+                >
+                  <Download size={15} /> Download
+                </button>
                 <button
                   type="button"
                   className="pinterest-btn"
                   onClick={() => summarizeDocumentWithAi(activeDocumentPreview)}
                 >
-                  <Sparkles size={16} /> Re-Summarize with Gemini
+                  <Sparkles size={16} /> Re-Summarize with AI
                 </button>
               </div>
             </div>

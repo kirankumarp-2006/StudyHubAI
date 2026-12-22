@@ -1,108 +1,380 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useResearch } from '../../context/ResearchContext';
-import { User, Building, BookOpen, Save, Check, Award } from 'lucide-react';
+import { UserAvatar } from '../Common/UserAvatar';
+import { AvatarCropModal } from './AvatarCropModal';
+import {
+  User, Save, Camera, Trash2
+} from 'lucide-react';
+
+const COURSE_OPTIONS = ['B.Tech', 'B.Sc', 'B.Com', 'BBA', 'Diploma', 'M.Tech', 'M.Sc', 'Other'];
+const BRANCH_OPTIONS = ['Computer Science (CSE)', 'Information Technology (IT)', 'Electronics (ECE)', 'Electrical (EEE)', 'Mechanical', 'Civil', 'Other'];
+const STANDARD_OPTIONS = [
+  '11th Class', '12th Class',
+  'Diploma 1st Year', 'Diploma 2nd Year', 'Diploma 3rd Year',
+  'B.Tech 1st Year', 'B.Tech 2nd Year', 'B.Tech 3rd Year', 'B.Tech 4th Year',
+];
+const SEMESTER_OPTIONS = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
+const STUDY_TIME_OPTIONS = ['Morning (6 AM - 12 PM)', 'Afternoon (12 PM - 5 PM)', 'Evening (5 PM - 9 PM)', 'Night (9 PM - 2 AM)'];
+const CAREER_OPTIONS = ['Software Engineer', 'Data Scientist / AI Engineer', 'Core Engineer', 'Researcher / Scholar', 'Higher Studies (GATE/GRE)', 'Product Manager'];
+const SKILL_LEVEL_OPTIONS = ['Beginner (Starting out)', 'Intermediate (Building projects)', 'Advanced (Exam & placement ready)'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 
 export const UserProfile = () => {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, uploadAvatar, removeAvatar } = useAuth();
   const { showToast } = useResearch();
 
-  const [name, setName] = useState(user ? user.name : '');
-  const [title, setTitle] = useState(user ? user.title : '');
-  const [institution, setInstitution] = useState(user ? user.institution : '');
-  const [bio, setBio] = useState(user ? user.bio : '');
-  const [interestsInput, setInterestsInput] = useState(user && user.researchInterests ? user.researchInterests.join(', ') : '');
+  const fileInputRef = React.useRef(null);
+  const [cropFileUrl, setCropFileUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleAvatarFileSelected = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast('Only JPG, JPEG, PNG, and WebP images are supported.', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Profile picture must be 5 MB or smaller.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (evt) => setCropFileUrl(evt.target?.result || '');
+    reader.readAsDataURL(file);
+  };
+
+  const handleAvatarConfirm = async (blob, filename) => {
+    setUploadingAvatar(true);
+    try {
+      await uploadAvatar(blob, filename);
+      setCropFileUrl('');
+      showToast('Profile picture updated across StudyHub AI!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to upload profile picture.', 'error');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setUploadingAvatar(true);
+    try {
+      await removeAvatar();
+      showToast('Profile picture removed. Default initials avatar restored.', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to remove profile picture.', 'error');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const [name, setName] = useState(user?.name || '');
+  const [email] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [gender, setGender] = useState(user?.gender || 'Male');
+
+  const [collegeName, setCollegeName] = useState(user?.collegeName || '');
+  const [course, setCourse] = useState(user?.course || 'B.Tech');
+  const [branch, setBranch] = useState(user?.branch || 'Computer Science (CSE)');
+  const [standard, setStandard] = useState(user?.standard || 'B.Tech 3rd Year');
+  const [semester, setSemester] = useState(user?.semester || 'Sem 5');
+
+  const [interests, setInterests] = useState(user?.interests?.length ? user.interests.join(', ') : '');
+  const [bio, setBio] = useState(user?.bio || '');
+  const [isProfileDiscoverable, setIsProfileDiscoverable] = useState(user?.isProfileDiscoverable !== false);
+  const [learningGoals, setLearningGoals] = useState(user?.learningGoals || '');
+  const [studyTime, setStudyTime] = useState(user?.studyTime || 'Evening (5 PM - 9 PM)');
+  const [targetCareer, setTargetCareer] = useState(user?.targetCareer || 'Software Engineer');
+  const [skillLevel, setSkillLevel] = useState(user?.skillLevel || 'Intermediate (Building projects)');
+
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name || '');
+      setPhone(user.phone || '');
+      setGender(user.gender || 'Male');
+      setCollegeName(user.collegeName || '');
+      setCourse(user.course || 'B.Tech');
+      setBranch(user.branch || 'Computer Science (CSE)');
+      setStandard(user.standard || 'B.Tech 3rd Year');
+      setSemester(user.semester || 'Sem 5');
+      setInterests(user.interests?.length ? user.interests.join(', ') : '');
+      setBio(user.bio || '');
+      setIsProfileDiscoverable(user.isProfileDiscoverable !== false);
+      setLearningGoals(user.learningGoals || '');
+      setStudyTime(user.studyTime || 'Evening (5 PM - 9 PM)');
+      setTargetCareer(user.targetCareer || 'Software Engineer');
+      setSkillLevel(user.skillLevel || 'Intermediate (Building projects)');
+    }
+  }, [user]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const interests = interestsInput.split(',').map(i => i.trim()).filter(Boolean);
-    updateProfile({
+    setIsSaving(true);
+
+    const interestsArr = interests.split(',').map(i => i.trim()).filter(Boolean);
+
+    const result = await updateProfile({
       name,
-      title,
-      institution,
+      phone,
+      gender,
       bio,
-      researchInterests: interests
+      collegeName,
+      course,
+      branch,
+      standard,
+      semester,
+      interests: interestsArr,
+      learningGoals,
+      studyTime,
+      targetCareer,
+      skillLevel,
+      isProfileDiscoverable,
     });
-    showToast('Researcher profile updated! 👤', 'success');
+
+    setIsSaving(false);
+    if (result?.authSaved || result?.profileSaved) {
+      showToast('Student profile saved successfully!', 'success');
+    } else {
+      showToast(result?.error || 'Could not save profile changes.', 'error');
+    }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '800px' }}>
-      <div className="glass-panel" style={{ padding: '2rem', borderRadius: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.75rem', paddingBottom: '1.5rem', borderBottom: '1px solid var(--border-color)' }}>
-          <img 
-            src={user ? user.avatar : 'https://api.dicebear.com/7.x/avataaars/svg?seed=ElenaRostova'} 
-            alt="Avatar" 
-            style={{ width: '84px', height: '84px', borderRadius: '50%', border: '3px solid var(--pinterest-red)' }} 
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '900px' }}>
+
+      {/* Header Banner */}
+      <div
+        className="glass-panel"
+        style={{
+          padding: '2rem',
+          borderRadius: '24px',
+          background: 'linear-gradient(135deg, rgba(128, 85, 246,0.12) 0%, rgba(99,102,241,0.12) 100%)',
+          border: '1px solid rgba(128, 85, 246,0.2)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '1.5rem',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.65rem' }}>
+          <UserAvatar
+            src={user?.avatar}
+            name={name || user?.name || 'Student'}
+            size={96}
+            border="3px solid var(--violet)"
+            style={{ boxShadow: '0 8px 28px rgba(128, 85, 246, 0.35)' }}
           />
-          <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800 }}>{user ? user.name : 'Elena Rostova'}</h2>
-            <p style={{ color: '#ff4d6d', fontWeight: 700, fontSize: '0.9rem' }}>{user ? user.title : 'Lead Researcher'}</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{user ? user.institution : 'Institute for Advanced Research'}</p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleAvatarFileSelected}
+            style={{ display: 'none' }}
+          />
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="btn-cyan"
+              style={{ fontSize: '0.75rem', padding: '0.38rem 0.75rem' }}
+              disabled={uploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Camera size={13} /> {user?.avatar ? 'Change Photo' : 'Upload Photo'}
+            </button>
+            {user?.avatar && (
+              <button
+                type="button"
+                className="btn-danger"
+                style={{ fontSize: '0.75rem', padding: '0.38rem 0.65rem' }}
+                disabled={uploadingAvatar}
+                onClick={handleAvatarRemove}
+                title="Remove profile picture"
+              >
+                <Trash2 size={13} /> Remove
+              </button>
+            )}
+          </div>
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-3)' }}>JPG, PNG, WebP · Max 5 MB</span>
+        </div>
+
+        {cropFileUrl && (
+          <AvatarCropModal
+            fileUrl={cropFileUrl}
+            isUploading={uploadingAvatar}
+            onCancel={() => setCropFileUrl('')}
+            onConfirm={handleAvatarConfirm}
+          />
+        )}
+        <div style={{ flex: 1, minWidth: '240px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, fontFamily: "'Outfit', sans-serif" }}>
+              {name || 'Student Researcher'}
+            </h2>
+            <span style={{ fontSize: '0.72rem', padding: '0.2rem 0.6rem', borderRadius: '99px', background: 'rgba(128, 85, 246,0.15)', color: '#25C8F5', fontWeight: 800 }}>
+              {gender}
+            </span>
+          </div>
+          <p style={{ color: 'var(--text-2)', fontSize: '0.9rem', marginTop: '0.2rem', fontWeight: 600 }}>
+            {standard || 'Student'} · {course || 'Degree'} ({branch || 'General'})
+          </p>
+          <p style={{ color: 'var(--text-3)', fontSize: '0.82rem', marginTop: '0.15rem' }}>
+            🎓 {collegeName || 'College/University'} · ✉️ {email}
+          </p>
+        </div>
+      </div>
+
+      {/* Full Academic & Onboarding Profile Edit Form */}
+      <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: '2rem', borderRadius: '24px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+
+        <h3 style={{ fontSize: '1.2rem', fontWeight: 800, fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.85rem' }}>
+          <User size={20} color="var(--red)" /> Student Profile & Academic Details
+        </h3>
+
+        {/* Section 1: Basic Information */}
+        <div>
+          <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#818cf8', marginBottom: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            1. Personal Details
+          </h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Full Name *</label>
+              <input type="text" className="form-input" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Email Address (Read-only)</label>
+              <input type="email" className="form-input" value={email} disabled style={{ opacity: 0.7, cursor: 'not-allowed' }} />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Phone Number *</label>
+              <input type="text" className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. +91 9876543210" required />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Gender *</label>
+              <select className="form-select" value={gender} onChange={(e) => setGender(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                {GENDER_OPTIONS.map(g => <option key={g} value={g} style={{ backgroundColor: '#1c2030' }}>{g}</option>)}
+              </select>
+            </div>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Full Name</label>
-            <input
-              type="text"
-              className="form-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
+        {/* Section 2: Academic Details */}
+        <div>
+          <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#818cf8', marginBottom: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            2. College & Academic Information
+          </h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">College / University Name *</label>
+              <input type="text" className="form-input" value={collegeName} onChange={(e) => setCollegeName(e.target.value)} required />
+            </div>
 
-          <div className="form-group">
-            <label className="form-label">Academic Title / Role</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Senior Quantum & AI Research Scientist"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Course *</label>
+              <select className="form-select" value={course} onChange={(e) => setCourse(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                {COURSE_OPTIONS.map(c => <option key={c} value={c} style={{ backgroundColor: '#1c2030' }}>{c}</option>)}
+              </select>
+            </div>
 
-          <div className="form-group">
-            <label className="form-label">University / Institution</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Institute for Advanced Science"
-              value={institution}
-              onChange={(e) => setInstitution(e.target.value)}
-            />
-          </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Branch / Major *</label>
+              <select className="form-select" value={branch} onChange={(e) => setBranch(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                {BRANCH_OPTIONS.map(b => <option key={b} value={b} style={{ backgroundColor: '#1c2030' }}>{b}</option>)}
+              </select>
+            </div>
 
-          <div className="form-group">
-            <label className="form-label">Research Bio & Objectives</label>
-            <textarea
-              className="form-textarea"
-              rows={4}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-            />
-          </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Standard / Academic Year *</label>
+              <select className="form-select" value={standard} onChange={(e) => setStandard(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                {STANDARD_OPTIONS.map(s => <option key={s} value={s} style={{ backgroundColor: '#1c2030' }}>{s}</option>)}
+              </select>
+            </div>
 
-          <div className="form-group">
-            <label className="form-label">Research Interests & Keywords (comma separated)</label>
-            <input
-              type="text"
-              className="form-input"
-              placeholder="Quantum ML, Computer Vision, Bioinformatics"
-              value={interestsInput}
-              onChange={(e) => setInterestsInput(e.target.value)}
-            />
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Current Semester *</label>
+              <select className="form-select" value={semester} onChange={(e) => setSemester(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                {SEMESTER_OPTIONS.map(s => <option key={s} value={s} style={{ backgroundColor: '#1c2030' }}>{s}</option>)}
+              </select>
+            </div>
           </div>
+        </div>
 
-          <button type="submit" className="pinterest-btn" style={{ marginTop: '1rem' }}>
+        {/* Section 3: Learning Preferences & Career */}
+        <div>
+          <h4 style={{ fontSize: '0.92rem', fontWeight: 700, color: '#818cf8', marginBottom: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            3. Learning Preferences & Goals
+          </h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Public Bio (Visible to peers)</label>
+              <textarea className="form-textarea" rows={2} style={{ minHeight: '72px' }} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell classmates what you are studying or working on..." />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Study Interests & Focus Topics (Comma-separated)</label>
+              <input type="text" className="form-input" value={interests} onChange={(e) => setInterests(e.target.value)} placeholder="e.g. DSA, Web Dev, Operating Systems, Machine Learning" />
+            </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.86rem', color: 'var(--text-2)', cursor: 'pointer', padding: '0.5rem 0' }}>
+              <input
+                type="checkbox"
+                checked={isProfileDiscoverable}
+                onChange={(e) => setIsProfileDiscoverable(e.target.checked)}
+                style={{ width: '17px', height: '17px', accentColor: 'var(--red)' }}
+              />
+              <span>Allow other registered students to find my academic profile (phone number is never shared)</span>
+            </label>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Main Learning & Exam Goals</label>
+              <input type="text" className="form-input" value={learningGoals} onChange={(e) => setLearningGoals(e.target.value)} placeholder="e.g. Campus Placements & GATE Exam 2027" />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Preferred Study Time</label>
+                <select className="form-select" value={studyTime} onChange={(e) => setStudyTime(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                  {STUDY_TIME_OPTIONS.map(t => <option key={t} value={t} style={{ backgroundColor: '#1c2030' }}>{t}</option>)}
+                </select>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Target Career Goal</label>
+                <select className="form-select" value={targetCareer} onChange={(e) => setTargetCareer(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                  {CAREER_OPTIONS.map(c => <option key={c} value={c} style={{ backgroundColor: '#1c2030' }}>{c}</option>)}
+                </select>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Current Skill Level</label>
+                <select className="form-select" value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} style={{ backgroundColor: '#1c2030', color: '#f8fafc' }}>
+                  {SKILL_LEVEL_OPTIONS.map(s => <option key={s} value={s} style={{ backgroundColor: '#1c2030' }}>{s}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Submit Button */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+          <button
+            type="submit"
+            className="pinterest-btn"
+            disabled={isSaving}
+            style={{ borderRadius: '12px', padding: '0.75rem 2rem', fontSize: '0.92rem' }}
+          >
             <Save size={18} />
-            <span>Save Profile</span>
+            <span>{isSaving ? 'Saving Profile...' : 'Save Profile Changes'}</span>
           </button>
-        </form>
-      </div>
+        </div>
+
+      </form>
     </div>
   );
 };

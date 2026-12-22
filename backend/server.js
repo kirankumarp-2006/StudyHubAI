@@ -1,7 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
 import imageRoutes from './routes/imageRoutes.js';
@@ -9,44 +7,78 @@ import authRoutes from './routes/authRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
+import friendRoutes from './routes/friendRoutes.js';
+import academicFileRoutes from './routes/academicFileRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import studyRoutes from './routes/studyRoutes.js';
+import innovationRoutes from './routes/innovationRoutes.js';
+import aiDocRoutes from './routes/aiDocRoutes.js';
+import { isSupabaseConfigured } from './config/supabase.js';
 
 dotenv.config();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return cb(null, true);
+      }
+      return cb(new Error('Origin not allowed by CORS'));
+    },
+    credentials: true
+  })
+);
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static uploads
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// Routes
+// API Routes (protected with Supabase JWT auth middleware inside each router)
+app.use('/api/auth', authRoutes);
+app.use('/api/profiles', profileRoutes);
+app.use('/api/friends', friendRoutes);
+app.use('/api/academic-files', academicFileRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/study', studyRoutes);
+app.use('/api/innovation', innovationRoutes);
+app.use('/api/ai-docs', aiDocRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/images', imageRoutes);
-app.use('/api/auth', authRoutes);
 
-// Health check endpoint
+// Health check endpoint (public, reveals no secrets)
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'Research Management System (RMS) API',
+    service: 'StudyHub AI API',
     geminiAi: process.env.GEMINI_API_KEY ? 'Active' : 'Fallback Engine Ready',
-    database: 'Supabase / PostgreSQL Store',
+    supabase: isSupabaseConfigured ? 'Configured' : 'Not Configured',
     time: new Date().toISOString()
   });
 });
 
-// Global Error Handler
+// 404 handler for unknown API routes
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, message: 'API endpoint not found.' });
+});
+
+// Global Error Handler (handles Multer size/type errors cleanly too)
 app.use((err, req, res, next) => {
-  console.error('Unhandled Server Error:', err);
+  if (err?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      success: false,
+      message: 'File exceeds the maximum allowed upload size.'
+    });
+  }
+  console.error('Unhandled Server Error:', err?.message || err);
   res.status(err.status || 500).json({
     success: false,
     message: err.message || 'Internal Server Error'
@@ -54,5 +86,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Research Management System API running on http://localhost:${PORT}`);
+  console.log(`🚀 StudyHub AI API running on http://localhost:${PORT}`);
 });

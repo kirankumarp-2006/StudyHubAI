@@ -1,159 +1,31 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  fetchImagesFromAPI, 
-  uploadImageToAPI, 
-  toggleLikeAPI, 
-  toggleFavoriteAPI, 
-  addCommentAPI, 
-  deleteImageAPI 
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { useAuth } from './AuthContext';
+import {
+  fetchImagesFromAPI,
+  uploadImageToAPI,
+  toggleLikeAPI,
+  toggleFavoriteAPI,
+  addCommentAPI,
+  deleteImageAPI
 } from '../services/api';
 
 const GalleryContext = createContext();
 
-// Sample initial data if server is unreachable
-const FALLBACK_SEED = [
-  {
-    id: "img-1",
-    title: "Alpine Lake Reflection",
-    category: "Nature",
-    tags: ["mountain", "lake", "reflection", "nature", "blue"],
-    url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1920x1080",
-    fileSize: "2.4 MB",
-    likes: 42,
-    isFavorite: true,
-    uploader: "Elena Rostova",
-    exifData: { camera: "Sony A7 III", focalLength: "24mm", aperture: "f/8", iso: "100" },
-    comments: [{ id: "c-1", author: "Mark D.", text: "Breathtaking clarity! The water looks unreal.", createdAt: "2026-07-28T10:15:00Z" }],
-    createdAt: "2026-07-28T10:00:00Z"
-  },
-  {
-    id: "img-2",
-    title: "Majestic Snow Leopard",
-    category: "Animals",
-    tags: ["leopard", "wildlife", "snow", "nature", "predator"],
-    url: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=400&q=80",
-    dimensions: "2048x1365",
-    fileSize: "3.1 MB",
-    likes: 89,
-    isFavorite: true,
-    uploader: "Wildlife Geographic",
-    exifData: { camera: "Canon EOS R5", focalLength: "400mm", aperture: "f/4", iso: "400" },
-    comments: [{ id: "c-2", author: "Sarah Jenkins", text: "Incredible shot of such a rare creature!", createdAt: "2026-07-29T14:20:00Z" }],
-    createdAt: "2026-07-29T12:30:00Z"
-  },
-  {
-    id: "img-3",
-    title: "Futuristic Cyber City",
-    category: "Technology",
-    tags: ["cyberpunk", "neon", "city", "future", "tech"],
-    url: "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1920x1200",
-    fileSize: "1.8 MB",
-    likes: 67,
-    isFavorite: false,
-    uploader: "Neo Tokyo Labs",
-    exifData: { camera: "Fujifilm X-T4", focalLength: "35mm", aperture: "f/2.8", iso: "800" },
-    comments: [],
-    createdAt: "2026-07-29T18:45:00Z"
-  },
-  {
-    id: "img-4",
-    title: "Sunset Over Santorini",
-    category: "Travel",
-    tags: ["greece", "travel", "sunset", "ocean", "architecture"],
-    url: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1920x1080",
-    fileSize: "2.9 MB",
-    likes: 114,
-    isFavorite: true,
-    uploader: "Wanderlust Diary",
-    exifData: { camera: "Nikon Z7 II", focalLength: "28mm", aperture: "f/5.6", iso: "200" },
-    comments: [{ id: "c-3", author: "Liam Vance", text: "Santorini is on top of my bucket list!", createdAt: "2026-07-30T08:10:00Z" }],
-    createdAt: "2026-07-29T21:00:00Z"
-  },
-  {
-    id: "img-5",
-    title: "Artisanal Espresso & Pastry",
-    category: "Food",
-    tags: ["coffee", "bakery", "food", "breakfast", "cozy"],
-    url: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1600x1200",
-    fileSize: "1.5 MB",
-    likes: 38,
-    isFavorite: false,
-    uploader: "Barista Chronicles",
-    exifData: { camera: "Leica Q2", focalLength: "28mm", aperture: "f/1.7", iso: "160" },
-    comments: [],
-    createdAt: "2026-07-30T07:30:00Z"
-  },
-  {
-    id: "img-6",
-    title: "Modern Glass Skyscraper",
-    category: "Architecture",
-    tags: ["building", "architecture", "minimal", "glass", "urban"],
-    url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80",
-    dimensions: "2000x1333",
-    fileSize: "2.1 MB",
-    likes: 53,
-    isFavorite: false,
-    uploader: "Architex Studio",
-    exifData: { camera: "Sony A7R IV", focalLength: "16mm", aperture: "f/11", iso: "100" },
-    comments: [],
-    createdAt: "2026-07-30T11:20:00Z"
-  },
-  {
-    id: "img-7",
-    title: "Abstract Fluid Color Splash",
-    category: "Art",
-    tags: ["abstract", "art", "colorful", "fluid", "creative"],
-    url: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1920x1280",
-    fileSize: "3.5 MB",
-    likes: 95,
-    isFavorite: true,
-    uploader: "Canvas Visuals",
-    exifData: { camera: "Phase One XF", focalLength: "80mm", aperture: "f/8", iso: "50" },
-    comments: [{ id: "c-4", author: "Maya Lin", text: "The color harmony here is so mesmerizing!", createdAt: "2026-07-30T16:45:00Z" }],
-    createdAt: "2026-07-30T15:00:00Z"
-  },
-  {
-    id: "img-8",
-    title: "Golden Hour Forest Trail",
-    category: "Nature",
-    tags: ["forest", "trees", "sunlight", "trail", "autumn"],
-    url: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=400&q=80",
-    dimensions: "1920x1080",
-    fileSize: "2.7 MB",
-    likes: 72,
-    isFavorite: false,
-    uploader: "Forest Walker",
-    exifData: { camera: "Canon 5D Mark IV", focalLength: "50mm", aperture: "f/2.8", iso: "200" },
-    comments: [],
-    createdAt: "2026-07-31T09:15:00Z"
-  }
-];
-
 export const GalleryProvider = ({ children }) => {
+  const { user } = useAuth();
+
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sort, setSort] = useState('newest');
-  const [viewMode, setViewMode] = useState('masonry'); // 'masonry' (Pinterest) | 'grid'
+  const [viewMode, setViewMode] = useState('masonry'); // 'masonry' | 'grid'
   const [theme, setTheme] = useState('dark');
   const [activeModal, setActiveModal] = useState(null); // 'upload' | 'auth' | null
   const [activeLightboxImage, setActiveLightboxImage] = useState(null);
   const [toasts, setToasts] = useState([]);
-  const [user, setUser] = useState(null);
+
+  const prevUserIdRef = useRef(null);
 
   // Set theme attribute on root element
   useEffect(() => {
@@ -163,55 +35,46 @@ export const GalleryProvider = ({ children }) => {
   // Toast Helper
   const showToast = (message, type = 'info') => {
     const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id));
+      setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3500);
   };
 
-  // Load Images from API or Fallback Seed
+  // Clear gallery when user changes (logout or switch)
+  useEffect(() => {
+    const currentUserId = user?.id || null;
+    if (currentUserId !== prevUserIdRef.current) {
+      setImages([]);
+      setActiveLightboxImage(null);
+      prevUserIdRef.current = currentUserId;
+    }
+  }, [user?.id]);
+
+  // Load Images from API (user-scoped)
   const loadImages = async () => {
     setLoading(true);
-    const data = await fetchImagesFromAPI({ category, search: searchQuery, sort });
-    if (data) {
-      setImages(data);
-    } else {
-      // Client-side fallback filtering
-      let filtered = [...FALLBACK_SEED];
-      if (category !== 'All') {
-        if (category === 'Favorites') {
-          filtered = filtered.filter(img => img.isFavorite);
-        } else {
-          filtered = filtered.filter(img => img.category.toLowerCase() === category.toLowerCase());
-        }
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        filtered = filtered.filter(img => 
-          img.title.toLowerCase().includes(q) ||
-          img.category.toLowerCase().includes(q) ||
-          (img.tags && img.tags.some(t => t.toLowerCase().includes(q)))
-        );
-      }
-      if (sort === 'oldest') filtered.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-      else if (sort === 'likes') filtered.sort((a, b) => b.likes - a.likes);
-      else if (sort === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title));
-      else filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-      setImages(filtered);
-    }
+    const data = await fetchImagesFromAPI({
+      category,
+      search: searchQuery,
+      sort,
+      userId: user?.id
+    });
+    setImages(data || []);
     setLoading(false);
   };
 
   useEffect(() => {
     loadImages();
-  }, [category, searchQuery, sort]);
+  }, [category, searchQuery, sort, user?.id]);
 
   // Actions
   const toggleLike = async (id) => {
-    setImages(prev => prev.map(img => img.id === id ? { ...img, likes: img.likes + 1 } : img));
+    setImages((prev) =>
+      prev.map((img) => (img.id === id ? { ...img, likes: img.likes + 1 } : img))
+    );
     if (activeLightboxImage && activeLightboxImage.id === id) {
-      setActiveLightboxImage(prev => prev ? { ...prev, likes: prev.likes + 1 } : null);
+      setActiveLightboxImage((prev) => (prev ? { ...prev, likes: prev.likes + 1 } : null));
     }
     await toggleLikeAPI(id);
     showToast('Liked image!', 'success');
@@ -219,15 +82,17 @@ export const GalleryProvider = ({ children }) => {
 
   const toggleFavorite = async (id) => {
     let newState = false;
-    setImages(prev => prev.map(img => {
-      if (img.id === id) {
-        newState = !img.isFavorite;
-        return { ...img, isFavorite: newState };
-      }
-      return img;
-    }));
+    setImages((prev) =>
+      prev.map((img) => {
+        if (img.id === id) {
+          newState = !img.isFavorite;
+          return { ...img, isFavorite: newState };
+        }
+        return img;
+      })
+    );
     if (activeLightboxImage && activeLightboxImage.id === id) {
-      setActiveLightboxImage(prev => prev ? { ...prev, isFavorite: newState } : null);
+      setActiveLightboxImage((prev) => (prev ? { ...prev, isFavorite: newState } : null));
     }
     await toggleFavoriteAPI(id);
     showToast(newState ? 'Added to Favorites ❤️' : 'Removed from Favorites', 'info');
@@ -235,17 +100,25 @@ export const GalleryProvider = ({ children }) => {
 
   const addComment = async (imageId, text) => {
     const authorName = user ? user.name : 'Guest Explorer';
-    const newComment = { id: 'c-' + Date.now(), author: authorName, text, createdAt: new Date().toISOString() };
-    
-    setImages(prev => prev.map(img => {
-      if (img.id === imageId) {
-        return { ...img, comments: [...(img.comments || []), newComment] };
-      }
-      return img;
-    }));
+    const newComment = {
+      id: 'c-' + Date.now(),
+      author: authorName,
+      text,
+      createdAt: new Date().toISOString()
+    };
+
+    setImages((prev) =>
+      prev.map((img) =>
+        img.id === imageId
+          ? { ...img, comments: [...(img.comments || []), newComment] }
+          : img
+      )
+    );
 
     if (activeLightboxImage && activeLightboxImage.id === imageId) {
-      setActiveLightboxImage(prev => prev ? { ...prev, comments: [...(prev.comments || []), newComment] } : null);
+      setActiveLightboxImage((prev) =>
+        prev ? { ...prev, comments: [...(prev.comments || []), newComment] } : null
+      );
     }
 
     await addCommentAPI(imageId, { author: authorName, text });
@@ -256,13 +129,13 @@ export const GalleryProvider = ({ children }) => {
     try {
       let created = null;
       try {
-        created = await uploadImageToAPI(formData);
+        created = await uploadImageToAPI(formData, user?.id);
       } catch (err) {
         console.warn('Backend upload unavailable, using client blob:', err.message);
       }
 
       const finalObj = created || clientImageObj;
-      setImages(prev => [finalObj, ...prev]);
+      setImages((prev) => [finalObj, ...prev]);
       setActiveModal(null);
       showToast('Image uploaded successfully! 🎉', 'success');
     } catch (err) {
@@ -271,7 +144,7 @@ export const GalleryProvider = ({ children }) => {
   };
 
   const removeImage = async (id) => {
-    setImages(prev => prev.filter(img => img.id !== id));
+    setImages((prev) => prev.filter((img) => img.id !== id));
     if (activeLightboxImage && activeLightboxImage.id === id) {
       setActiveLightboxImage(null);
     }
@@ -280,37 +153,38 @@ export const GalleryProvider = ({ children }) => {
   };
 
   const toggleTheme = () => {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   return (
-    <GalleryContext.Provider value={{
-      images,
-      loading,
-      category,
-      setCategory,
-      searchQuery,
-      setSearchQuery,
-      sort,
-      setSort,
-      viewMode,
-      setViewMode,
-      theme,
-      toggleTheme,
-      activeModal,
-      setActiveModal,
-      activeLightboxImage,
-      setActiveLightboxImage,
-      toasts,
-      showToast,
-      user,
-      setUser,
-      toggleLike,
-      toggleFavorite,
-      addComment,
-      uploadNewImage,
-      removeImage
-    }}>
+    <GalleryContext.Provider
+      value={{
+        images,
+        loading,
+        category,
+        setCategory,
+        searchQuery,
+        setSearchQuery,
+        sort,
+        setSort,
+        viewMode,
+        setViewMode,
+        theme,
+        toggleTheme,
+        activeModal,
+        setActiveModal,
+        activeLightboxImage,
+        setActiveLightboxImage,
+        toasts,
+        showToast,
+        user,
+        toggleLike,
+        toggleFavorite,
+        addComment,
+        uploadNewImage,
+        removeImage
+      }}
+    >
       {children}
     </GalleryContext.Provider>
   );
