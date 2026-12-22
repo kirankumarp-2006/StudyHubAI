@@ -1172,7 +1172,10 @@ ALTER TABLE public.academic_files ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "academic_files_select_authorized" ON public.academic_files;
 CREATE POLICY "academic_files_select_authorized" ON public.academic_files
     FOR SELECT TO authenticated
-    USING (public.can_access_academic_file(id, auth.uid()));
+    USING (
+        owner_id = auth.uid()
+        OR public.can_access_academic_file(id, auth.uid())
+    );
 
 DROP POLICY IF EXISTS "academic_files_insert_own" ON public.academic_files;
 CREATE POLICY "academic_files_insert_own" ON public.academic_files
@@ -2433,7 +2436,38 @@ FROM auth.users u
 WHERE NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = u.id)
 ON CONFLICT (id) DO NOTHING;
 
--- 5. Revoke anon EXECUTE access on all authenticated-only RPCs (defense in depth)
+-- 5. Fix academic_files RLS snapshot bug on INSERT ... RETURNING *
+-- Previously, SELECT policy only called SECURITY DEFINER can_access_academic_file(id, auth.uid()),
+-- which could not see the uncommitted row during INSERT ... RETURNING * and threw:
+--   "new row violates row-level security policy for table academic_files"
+-- Checking owner_id = auth.uid() directly fixes INSERT/UPDATE/DELETE returning immediately.
+ALTER TABLE public.academic_files ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "academic_files_select_authorized" ON public.academic_files;
+CREATE POLICY "academic_files_select_authorized" ON public.academic_files
+    FOR SELECT TO authenticated
+    USING (
+        owner_id = auth.uid()
+        OR public.can_access_academic_file(id, auth.uid())
+    );
+
+DROP POLICY IF EXISTS "academic_files_insert_own" ON public.academic_files;
+CREATE POLICY "academic_files_insert_own" ON public.academic_files
+    FOR INSERT TO authenticated
+    WITH CHECK (owner_id = auth.uid());
+
+DROP POLICY IF EXISTS "academic_files_update_own" ON public.academic_files;
+CREATE POLICY "academic_files_update_own" ON public.academic_files
+    FOR UPDATE TO authenticated
+    USING (owner_id = auth.uid())
+    WITH CHECK (owner_id = auth.uid());
+
+DROP POLICY IF EXISTS "academic_files_delete_own" ON public.academic_files;
+CREATE POLICY "academic_files_delete_own" ON public.academic_files
+    FOR DELETE TO authenticated
+    USING (owner_id = auth.uid());
+
+-- 6. Revoke anon EXECUTE access on all authenticated-only RPCs (defense in depth)
 REVOKE ALL ON FUNCTION public.are_friends(UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.are_friends(UUID, UUID) TO authenticated;
 REVOKE ALL ON FUNCTION public.is_file_owner(UUID, UUID) FROM PUBLIC, anon;
@@ -2466,6 +2500,6 @@ GRANT EXECUTE ON FUNCTION public.get_friends_leaderboard() TO authenticated;
 REVOKE ALL ON FUNCTION public.is_room_member(UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_room_member(UUID, UUID) TO authenticated;
 
--- 6. Reload PostgREST schema cache
+-- 7. Reload PostgREST schema cache
 NOTIFY pgrst, 'reload schema';
 

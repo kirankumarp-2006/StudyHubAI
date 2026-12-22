@@ -1172,7 +1172,10 @@ ALTER TABLE public.academic_files ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "academic_files_select_authorized" ON public.academic_files;
 CREATE POLICY "academic_files_select_authorized" ON public.academic_files
     FOR SELECT TO authenticated
-    USING (public.can_access_academic_file(id, auth.uid()));
+    USING (
+        owner_id = auth.uid()
+        OR public.can_access_academic_file(id, auth.uid())
+    );
 
 DROP POLICY IF EXISTS "academic_files_insert_own" ON public.academic_files;
 CREATE POLICY "academic_files_insert_own" ON public.academic_files
