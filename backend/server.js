@@ -64,6 +64,15 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/images', imageRoutes);
 
+// Root info endpoint (friendly status response instead of "Cannot GET /")
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'StudyHub AI API',
+    health: '/api/health'
+  });
+});
+
 // Health check endpoint (public, reveals no secrets)
 app.get('/api/health', (req, res) => {
   res.json({
