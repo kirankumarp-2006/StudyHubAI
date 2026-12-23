@@ -15,7 +15,7 @@
     "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.111.0",
     "framer-motion": "^15.0.3",
-    "lucide-react": "^1.28.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2",
